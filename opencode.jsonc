@@ -64,7 +64,7 @@
     "deny": [
       "rm -rf", "curl ", "wget ", "sudo ", "chmod 777", "mkfs", "dd "
     ]
-  },
+  }
 
   // Optional MCP block — context7 (commercial, requires CONTEXT7_API_KEY).
   // Uncomment and configure only if you have a Context7 key; otherwise the
