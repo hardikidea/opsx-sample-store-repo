@@ -123,8 +123,12 @@ CI (`.github/workflows/drift-check.yml`):
   `openspec-store` (private repo).
 - Stryker (`npm install` + `npm run mutation`) requires network/install of the
   mutation runner; `stryker.config.json` is present but not executed here.
-- The `mcp.context7` block in `opencode.jsonc` remains commented out until a
-  `CONTEXT7_API_KEY` is available and manually verified.
+
+MCP: `opencode.jsonc` now wires the open-source
+`@modelcontextprotocol/server-filesystem` (no API key) by default. Install once
+with `npm install -g @modelcontextprotocol/server-filesystem`. The commercial
+Context7 block remains commented out — only enable it if you have a
+`CONTEXT7_API_KEY`.
 
 The `openspec` CLI (`bin/openspec`) and `habit-hooks` CLI (`bin/habit-hooks`)
 are provided locally under `bin/` and no longer require a separate install.

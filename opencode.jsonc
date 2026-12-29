@@ -55,10 +55,11 @@
     "deny": [
       "rm -rf", "curl ", "wget ", "sudo ", "chmod 777", "mkfs", "dd "
     ]
-  }
+  },
 
-  // Optional MCP block — context7 not wired until manually verified in this env.
-  // Uncomment and configure CONTEXT7_API_KEY before use.
+  // Optional MCP block — context7 (commercial, requires CONTEXT7_API_KEY).
+  // Uncomment and configure only if you have a Context7 key; otherwise the
+  // open-source filesystem MCP server below needs no API key.
   //
   // "mcp": {
   //   "context7": {
@@ -69,5 +70,22 @@
   //     }
   //   }
   // }
+
+  // Open-source MCP: filesystem server (no API key). Repos-local docs / specs
+  // are surfaced to the model from the workspace. Install once:
+  //   npm install -g @modelcontextprotocol/server-filesystem
+  "mcp": {
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@latest",
+        ".",
+        "./openspec/schemas",
+        "./specs",
+        "./artifacts/contracts"
+      ]
+    }
+  }
 
 }
