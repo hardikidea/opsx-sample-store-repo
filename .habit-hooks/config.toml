@@ -1,0 +1,47 @@
+# app-repo / .habit-hooks/config.toml
+# Habit Hooks coaching configuration (execution plane).
+# Wiring points are placeholders; adapt sensor/linter/duplication backends to
+# the project stack. Ratchet settings are enforced in CI and pre-commit.
+
+[schema]
+version = 1
+
+[coaching]
+primary = "habit-hooks"
+review_sub_agent = "habit-hooks-review"
+review_sub_agent_condition = "spawned fresh in apply, AFTER habit-hooks reports clean"
+
+[sensor]
+# Placeholder: structural-symbol sensor wiring.
+enabled = true
+backend = "habit-hooks.sensor"   # to be wired
+watch_paths = ["src/", "artifacts/changes/"]
+ignore_paths = [".opencode/", "openspec/schemas/", ".habit-hooks/snooze.json"]
+
+[linter]
+# Placeholder: linter integration wiring.
+enabled = true
+backend = "habit-hooks.linter"   # to be wired
+config = ".habit-hooks/linter.json"  # not present -> defaults
+
+[duplication]
+# Placeholder: duplication / copy-paste detection wiring.
+enabled = true
+backend = "habit-hooks.duplication"  # to be wired
+threshold_similarity = 0.85
+ignore_paths = [".opencode/", "openspec/schemas/", "artifacts/evaluations/"]
+
+[ratchet]
+# Ratchet settings: never lowered without an approved proposal.md in openspec-store.
+max_function_lines = 50
+max_complexity = 10
+forbid_any = true
+forbid_dead_bindings = true
+forbid_stale_todos = true
+min_test_coverage = 80
+snooze_allow_empty_only = true      # .habit-hooks/snooze.json must be {} on main
+no_unapproved_snoozes = true
+
+[ci]
+drift_check = ".github/workflows/drift-check.yml"
+pre_commit = ".githooks/pre-commit"

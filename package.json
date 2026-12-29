@@ -1,0 +1,23 @@
+{
+  "name": "app-repo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Execution plane application code for the hub-and-spoke OpenSpec workspace.",
+  "stack": "node",
+  "mutationRunner": "stryker",
+  "scripts": {
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "mutation": "stryker run",
+    "lint": "habit-hooks check || true",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "stryker": "^8.0.0",
+    "stryker-html-reporter": "^3.0.0",
+    "prettier": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,73 @@
+# openspec-store / schemas/mattpocock-flow/schema.yaml
+#
+# mattpocock-flow schema: a minimal, stage-gated flow.
+#
+# Stage order (strict): proposal -> specs -> design -> apply
+#
+# Each stage produces a single canonical artifact in specs/ or artifacts/ and
+# is gated by the rules in rules/core.md.
+
+schema:
+  name: mattpocock-flow
+  version: 1
+  description: "Vertical-slice, TDD-first, mutation-scoped flow with habit-hooks coaching."
+  stages:
+    - id: proposal
+      artifact: specs/proposal.md
+      budget_max_lines: 150
+      required_skills: []
+      entry_guard: "minimal vertical slice; one capability per proposal"
+      exit_guard: "proposal.md under 150 lines; approved in openspec-store"
+    - id: specs
+      artifact: specs/spec.md
+      budget_max_lines: null
+      required_skills: []
+      entry_guard: "approved proposal.md"
+      exit_guard: "spec.md defines contracts/interfaces only"
+    - id: design
+      artifact: specs/design.md
+      budget_max_lines: 250
+      required_skills: []
+      entry_guard: "approved spec.md"
+      exit_guard: "design.md under 250 lines; scoped mutation tests written (red)"
+    - id: apply
+      artifact: artifacts/changes/<change-id>/
+      budget_max_lines: null
+      required_skills:
+        - habit-hooks
+        - habit-hooks-review   # fresh sub-agent, spawned after habit-hooks clean
+        - ui-ux-pro-max        # lazy: only when design.md targets UI/design pages
+      entry_guard: "approved design.md; mutation tests green at threshold"
+      exit_guard: "habit-hooks clean + habit-hooks-review clean; snooze.json == {}"
+
+mutation_testing:
+  scope: "design.md targets only"
+  runner: stryker   # see app-repo/stryker.config.json
+  threshold: 80     # percent mutants killed
+  forbidden_stages: [proposal, specs]
+  apply_stage_gate: true
+
+lazy_skills:
+  ui_ux_design_pages:
+    skill: ui-ux-pro-max
+    condition: "design.md targets UI/design pages"
+    load_mode: lazy
+    gate: ask
+
+coaching:
+  primary: habit-hooks
+  review_sub_agent: habit-hooks-review
+  review_sub_agent_condition: "spawned fresh in apply, AFTER habit-hooks reports clean"
+  snooze_allow_empty_only: true   # .habit-hooks/snooze.json must be {} on main
+  no_unapproved_snoozes: true
+
+projection:
+  source: openspec-store
+  target: app-repo
+  read_only_paths:
+    - .opencode/rules
+    - .opencode/skills
+    - openspec/schemas/mattpocock-flow
+  promotion: "scripts/promote.sh -> branch/PR in openspec-store -> re-sync"
+
+<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

@@ -1,0 +1,94 @@
+name: Drift & Snooze Audit
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: "0 2 * * *"   # daily drift audit
+
+concurrency:
+  group: drift-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  STORE_REPO_URL: ${{ vars.STORE_REPO_URL || 'https://github.com/<org>/openspec-store.git' }}
+  STORE_REF: ${{ vars.STORE_REF || '9851b4ea13ffdb52a040148d7705288d720b1a72' }}  # STORE_SHA (pinned, no floating ref)
+  ARTIFACTS_ROOT: artifacts/
+
+jobs:
+  drift-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout app-repo (execution plane)
+        uses: actions/checkout@v4
+        with:
+          path: app-repo
+          token: ${{ github.token }}
+
+      - name: Checkout openspec-store (control plane)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.STORE_REPO_URL || github.repository_owner }}/openspec-store
+          path: openspec-store
+          ref: ${{ env.STORE_REF }}
+          token: ${{ env.STORE_DEPLOY_KEY || github.token }}
+          ssh-key: ${{ secrets.STORE_DEPLOY_KEY }}
+
+      - name: Verify openspec CLI availability
+        id: openspec-cli
+        run: |
+          if command -v openspec >/dev/null 2>&1; then
+            echo "openspec $(openspec --version 2>/dev/null || echo unknown)"
+            echo "openspec_available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "openspec CLI not found on PATH — continuing (sync.sh validates with python3 + jq only)"
+            echo "openspec_available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Re-project from store_ref and run drift self-test
+        working-directory: ./app-repo
+        env:
+          OPENSPEC_SYNC: 1
+        run: |
+          chmod +x scripts/sync.sh
+          ./scripts/sync.sh --check \
+            --store-ref "${STORE_REF}" \
+            --store-repo "${STORE_REPO_URL}"
+
+      - name: Fail on diff in projected paths or sync lock
+        working-directory: ./app-repo
+        run: |
+          git status --porcelain
+          # Any diff in .opencode, openspec/, or opencode-sync.lock.json means
+          # projections drifted from store_ref — fail the build.
+          if git diff --quiet -- .opencode openspec opencode-sync.lock.json \
+             && git diff --cached --quiet -- .opencode openspec opencode-sync.lock.json; then
+            echo "OK: no drift in .opencode, openspec/, or opencode-sync.lock.json"
+          else
+            echo "error: drift detected in .opencode, openspec/, or opencode-sync.lock.json" >&2
+            exit 1
+          fi
+
+      - name: Flag snooze.json diffs for manual review
+        working-directory: ./app-repo
+        id: snooze
+        run: |
+          # .habit-hooks/snooze.json must be {} on main; any change is flagged.
+          if git diff --quiet HEAD -- .habit-hooks/snooze.json \
+             && git diff --cached --quiet HEAD -- .habit-hooks/snooze.json; then
+            echo "OK: .habit-hooks/snooze.json unchanged ({})."
+            echo "snooze_changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "warning: .habit-hooks/snooze.json changed — flagged for manual review."
+            echo "snooze_changed=true" >> "$GITHUB_OUTPUT"
+            git diff HEAD -- .habit-hooks/snooze.json || true
+          fi
+
+      - name: Review required if snooze changed
+        if: steps.snooze.outputs.snooze_changed == 'true'
+        run: |
+          echo "::notice title=Snooze change requires manual review::\
+          .habit-hooks/snooze.json changed. Verify an approved proposal.md and expiry exist."
+          exit 0

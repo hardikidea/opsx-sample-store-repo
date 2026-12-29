@@ -1,0 +1,73 @@
+// OpenCode configuration for app-repo (execution plane).
+// Projections under .opencode/ and openspec/schemas/ are read-only and are
+// re-synced from openspec-store via scripts/sync.sh.
+
+{
+  "model": "<MODEL_PLACEHOLDER>",            // e.g. "provider/model" — set in environment
+  "small_model": "<SMALL_MODEL_PLACEHOLDER>",// e.g. lightweight provider/model — set in environment
+
+  // Singular permission table (per OpenCode config convention for this repo).
+  // Default: allow safe operations; sensitive paths require explicit ask.
+  "permission": {
+    "default": "allow",
+    "read": { ".env*": "deny", "**.env": "deny" },
+    "write": { ".opencode/**": "ask", "openspec/schemas/**": "ask", ".habit-hooks/snooze.json": "ask" },
+    "bash": { "default": "ask" }
+  },
+
+  "watcher": {
+    "ignore": [
+      "**/node_modules/**",
+      "**/.git/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/coverage/**",
+      "**/*.lock",
+      ".opencode/",
+      "openspec/schemas/",
+      ".habit-hooks/snooze.json"
+    ]
+  },
+
+  // Lazy skill gates: only ask before loading these cross-cutting skills.
+  // mattpocock/openspec-native skills are loaded implicitly by the schema flow.
+  "skills": {
+    "scott-cc/*": "ask",
+    "superpowers/*": "ask",
+    "ui-ux-pro-max/*": "ask",
+    "habit-hooks/*": "ask"
+  },
+
+  // .env* read denials: never surface secret files to the model context.
+  "deny": [
+    { "tool": "read", "pattern": ".env*" },
+    { "tool": "read", "pattern": "**.env" }
+  ],
+
+  // Safe bash defaults: read-only inspection allowed, destructive/network
+  // commands require explicit approval.
+  "bash": {
+    "allow": [
+      "git status", "git diff", "git log --oneline -*", "git branch",
+      "ls", "cat", "head", "tail", "grep", "rg", "find", "stat",
+      "node --version", "npm --version", "python3 --version", "openspec --version"
+    ],
+    "deny": [
+      "rm -rf", "curl ", "wget ", "sudo ", "chmod 777", "mkfs", "dd "
+    ]
+  },
+
+  // Optional MCP block — context7 not wired until manually verified in this env.
+  // Uncomment and configure CONTEXT7_API_KEY before use.
+  //
+  // "mcp": {
+  //   "context7": {
+  //     "command": "npx -y @upstash/context7-mcp@latest",
+  //     "args": [],
+  //     "env": {
+  //       "CONTEXT7_API_KEY": "<CONTEXT7_API_KEY>"
+  //     }
+  //   }
+  // }
+
+}

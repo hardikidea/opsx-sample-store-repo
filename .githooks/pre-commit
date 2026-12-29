@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+#
+# app-repo/.githooks/pre-commit
+#
+# Guardrails:
+#   1. Blocks edits to projected paths (.opencode/ and openspec/schemas/) unless
+#      OPENSPEC_SYNC=1 is set (authorized sync run only).
+#   2. Runs `habit-hooks` check if installed.
+#
+# Install: ln -s ../../.githooks/pre-commit .git/hooks/pre-commit
+#          (or copy into .git/hooks/pre-commit and chmod +x)
+#
+set -euo pipefail
+
+APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+PROTECTED_PATHS=(
+  ".opencode/"
+  "openspec/schemas/"
+)
+
+echo "pre-commit: guarding projected paths ..."
+
+# 1. Block edits to projected paths unless OPENSPEC_SYNC=1.
+if [[ "${OPENSPEC_SYNC:-0}" == "1" ]]; then
+  echo "  OPENSPEC_SYNC=1 set — allowing projected-path edits (sync run)."
+else
+  # git diff --cached --name-only lists staged files.
+  staged="$(git diff --cached --name-only --diff-filter=ACM)"
+  violations=""
+  while IFS= read -r f; do
+    for p in "${PROTECTED_PATHS[@]}"; do
+      if [[ "$f" == "$p"* ]]; then
+        violations="$violations\n  $f"
+      fi
+    done
+  done <<< "$staged"
+
+  if [[ -n "$violations" ]]; then
+    echo "error: edits to projected paths are blocked unless OPENSPEC_SYNC=1:" >&2
+    echo -e "$violations" >&2
+    echo "  Edit in openspec-store and promote via scripts/promote.sh, or re-run" >&2
+    echo "  the sync with OPENSPEC_SYNC=1." >&2
+    exit 1
+  fi
+  echo "  no projected-path edits staged — OK."
+fi
+
+# 2. Run habit-hooks check if installed.
+if command -v habit-hooks >/dev/null 2>&1; then
+  echo "pre-commit: running habit-hooks check ..."
+  if ! habit-hooks check --config .habit-hooks/config.toml; then
+    echo "error: habit-hooks check failed — fix structural smells before committing" >&2
+    exit 1
+  fi
+  echo "  habit-hooks check passed — OK."
+else
+  echo "  habit-hooks CLI not installed — skipping (install to enable)."
+fi
+
+exit 0

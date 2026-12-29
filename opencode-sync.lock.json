@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "repo": "app-repo",
+  "plane": "execution",
+  "store_repo": "openspec-store",
+  "store_ref": "9851b4ea13ffdb52a040148d7705288d720b1a72",
+  "store_url": "https://github.com/<org>/openspec-store.git",
+  "artifacts_root": "artifacts/",
+  "projections": [
+    { "from": "openspec-store/rules", "to": ".opencode/rules", "read_only": true },
+    { "from": "openspec-store/skills", "to": ".opencode/skills", "read_only": true },
+    { "from": "openspec-store/schemas/mattpocock-flow", "to": "openspec/schemas/mattpocock-flow", "read_only": true }
+  ],
+  "integrity": {
+    "no_floating_refs": true,
+    "store_ref_is_sha": true,
+    "no_artifacts_in_store": true
+  }
+}

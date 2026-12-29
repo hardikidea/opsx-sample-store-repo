@@ -1,0 +1,35 @@
+# app-repo / openspec/config.yaml
+# Execution Plane OpenSpec configuration.
+# Projections from openspec-store are read-only; all schema/rule/skill changes
+# originate in openspec-store and are promoted via scripts/promote.sh.
+
+schema: mattpocock-flow
+skillsScope: project          # only gate skills a stage actually needs (lazy)
+
+context:
+  repo: app-repo
+  plane: execution
+  store_repo: openspec-store
+  store_ref: 9851b4ea13ffdb52a040148d7705288d720b1a72   # STORE_SHA (pinned, no floating ref)
+  projection_root: .
+  projected_paths:
+    - .opencode/rules
+    - .opencode/skills
+    - openspec/schemas/mattpocock-flow
+
+rules:
+  source: .opencode/rules/core.md
+  enforced_by:
+    - ci: .github/workflows/drift-check.yml
+    - pre_commit: .githooks/pre-commit
+  budgets:
+    proposal.md_max_lines: 150
+    design.md_max_lines: 250
+
+operations:
+  apply:
+    guidance: >
+      Run habit-hooks first; once clean, spawn a fresh habit-hooks-review
+      sub-agent. Lazy-load ui-ux-pro-max only when design.md targets
+      UI/design pages. Mutation testing is scoped to design.md targets only.
+      .habit-hooks/snooze.json must remain {} on main (no unapproved snoozes).
