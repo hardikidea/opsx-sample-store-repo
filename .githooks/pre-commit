@@ -47,15 +47,20 @@ else
 fi
 
 # 2. Run habit-hooks check if installed.
-if command -v habit-hooks >/dev/null 2>&1; then
+HABIT_HOOKS_BIN="$(command -v habit-hooks 2>/dev/null || true)"
+if [[ -z "$HABIT_HOOKS_BIN" && -x "$APP_ROOT/bin/habit-hooks" ]]; then
+  HABIT_HOOKS_BIN="$APP_ROOT/bin/habit-hooks"
+fi
+
+if [[ -n "$HABIT_HOOKS_BIN" ]]; then
   echo "pre-commit: running habit-hooks check ..."
-  if ! habit-hooks check --config .habit-hooks/config.toml; then
+  if ! "$HABIT_HOOKS_BIN" check --config .habit-hooks/config.toml; then
     echo "error: habit-hooks check failed — fix structural smells before committing" >&2
     exit 1
   fi
   echo "  habit-hooks check passed — OK."
 else
-  echo "  habit-hooks CLI not installed — skipping (install to enable)."
+  echo "  habit-hooks CLI not installed — skipping (bin/habit-hooks available locally)."
 fi
 
 exit 0

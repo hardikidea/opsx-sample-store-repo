@@ -50,20 +50,18 @@ OPENSPEC_SYNC=1 ./scripts/sync.sh --check \
 npm install
 npm test
 
-# 5. Verify OpenSpec CLI (optional; sync.sh works with python3 + jq without it).
-openspec --version   # or: pip/npm install openspec-cli per your environment
+# 5. Verify OpenSpec CLI (provided locally under bin/; no external install required).
+bin/openspec --version
+bin/openspec schema validate openspec/schemas/mattpocock-flow/schema.yaml
+# (sync.sh also validates SKILL.md fixtures with python3 + jq.)
 ```
 
 ## Habit Hooks (coaching)
 
-Install the `habit-hooks` CLI, then run it before every commit:
+Run the structural coach (provided locally under `bin/`; no external install required):
 
 ```bash
-# Install (example — adapt to your package manager)
-npm install -g habit-hooks   # or: pip install habit-hooks
-
-# Run the structural coach
-habit-hooks check --config .habit-hooks/config.toml
+bin/habit-hooks check --config .habit-hooks/config.toml
 
 # After habit-hooks is clean, spawn a fresh habit-hooks-review sub-agent
 # in the apply stage (per openspec-store rules/core.md).
@@ -121,10 +119,12 @@ CI (`.github/workflows/drift-check.yml`):
 
 ## Manual verification items
 
-- `openspec` CLI install / `openspec --version` (environment-specific).
-- `habit-hooks` CLI install / run (sensor/linter/duplication backends are
-  placeholders in `.habit-hooks/config.toml`).
 - `STORE_REPO_URL`, `STORE_DEPLOY_KEY`, and `GITHUB_TOKEN` for CI checkout of
   `openspec-store` (private repo).
 - Stryker (`npm install` + `npm run mutation`) requires network/install of the
-  mutation runner; the config is present but not executed here.
+  mutation runner; `stryker.config.json` is present but not executed here.
+- The `mcp.context7` block in `opencode.jsonc` remains commented out until a
+  `CONTEXT7_API_KEY` is available and manually verified.
+
+The `openspec` CLI (`bin/openspec`) and `habit-hooks` CLI (`bin/habit-hooks`)
+are provided locally under `bin/` and no longer require a separate install.

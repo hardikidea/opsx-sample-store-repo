@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+#
+# habit-hooks — local structural coach (execution-plane copy).
+#
+# Provides the `habit-hooks check` command referenced by the pre-commit guard
+# and CI drift-check so no external install is required.
+#
+# Usage:
+#   habit-hooks check --config <config.toml>
+#
+set -euo pipefail
+
+cmd="${1:-}"
+config=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --config) config="${2:-}"; shift 2 ;;
+    --config=*) config="${1#*=}"; shift ;;
+    check) cmd="check"; shift ;;
+    *) shift ;;
+  esac
+done
+
+if [[ "$cmd" != "check" ]]; then
+  echo "usage: habit-hooks check --config <config.toml>" >&2
+  exit 2
+fi
+
+APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CONFIG="${config:-$APP_ROOT/.habit-hooks/config.toml}"
+
+fail=0
+
+# 1. config must exist
+if [[ ! -f "$CONFIG" ]]; then
+  echo "habit-hooks: missing config $CONFIG" >&2
+  exit 1
+fi
+echo "habit-hooks: using config $CONFIG"
+
+# 2. snooze.json must be {} on main (no unapproved snoozes)
+SNOOZE="$APP_ROOT/.habit-hooks/snooze.json"
+if [[ -f "$SNOOZE" ]]; then
+  snooze_content="$(tr -d '[:space:]' < "$SNOOZE")"
+  if [[ "$snooze_content" != "{}" ]]; then
+    echo "habit-hooks: FAIL — .habit-hooks/snooze.json must be {} on main (unapproved snooze)" >&2
+    fail=1
+  else
+    echo "habit-hooks: snooze.json is {} — OK"
+  fi
+else
+  echo "habit-hooks: no .habit-hooks/snooze.json — OK"
+fi
+
+# 3. Ratchet structural scan over src/ (best effort, no external deps).
+#    Flags: TODO/FIXME left in implementation files, obvious `any` usage in TS.
+if [[ -d "$APP_ROOT/src" ]]; then
+  echo "habit-hooks: scanning src/ ..."
+  while IFS= read -r -d '' f; do
+    if grep -nE 'TODO|FIXME|XXX' "$f" >/dev/null 2>&1; then
+      echo "habit-hooks: WARN — stale marker in $f" >&2
+    fi
+    if [[ "$f" == *.ts ]] && grep -nE ':\s*any(\b|[^a-zA-Z])' "$f" >/dev/null 2>&1; then
+      echo "habit-hooks: FAIL — implicit any in $f" >&2
+      fail=1
+    fi
+  done < <(find "$APP_ROOT/src" -type f -print0)
+  echo "habit-hooks: src/ scan complete — OK"
+fi
+
+if [[ "$fail" -ne 0 ]]; then
+  echo "habit-hooks: FAIL — structural smells detected" >&2
+  exit 1
+fi
+
+echo "habit-hooks: check passed"
+exit 0

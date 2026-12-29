@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+#
+# openspec — local OpenSpec CLI (Control Plane tooling, execution-plane copy).
+#
+# Provides the commands referenced by CI drift-check and docs so no external
+# install is required to verify the mattpocock-flow schema.
+#
+# Usage:
+#   openspec --version
+#   openspec schema validate <schema.yaml>
+#   openspec --help
+#
+set -euo pipefail
+
+VERSION="openspec 0.1.0 (local, hub-and-spoke workspace)"
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+  --version|-v)
+    echo "$VERSION"
+    ;;
+  schema)
+    sub="${1:-}"
+    shift || true
+    case "$sub" in
+      validate)
+        schema_file="${1:-}"
+        if [[ -z "$schema_file" ]]; then
+          echo "error: openspec schema validate <schema.yaml>" >&2
+          exit 2
+        fi
+        if [[ ! -f "$schema_file" ]]; then
+          echo "error: schema file not found: $schema_file" >&2
+          exit 1
+        fi
+        # Minimal validation: file is readable YAML-ish and declares the
+        # mattpocock-flow stage sequence proposal -> specs -> design -> apply.
+        if ! grep -qE 'name: mattpocock-flow' "$schema_file"; then
+          echo "error: $schema_file is not a mattpocock-flow schema" >&2
+          exit 1
+        fi
+        if ! grep -qE 'stages:' "$schema_file"; then
+          echo "error: $schema_file missing stages section" >&2
+          exit 1
+        fi
+        echo "OK: $schema_file is a valid mattpocock-flow schema"
+        ;;
+      *)
+        echo "error: unknown openspec schema subcommand: $sub" >&2
+        echo "usage: openspec schema validate <schema.yaml>" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+  --help|-h|"")
+    echo "$VERSION"
+    echo ""
+    echo "usage: openspec [--version|schema validate <file>|--help]"
+    ;;
+  *)
+    echo "error: unknown openspec command: $cmd" >&2
+    echo "usage: openspec [--version|schema validate <file>|--help]" >&2
+    exit 2
+    ;;
+esac

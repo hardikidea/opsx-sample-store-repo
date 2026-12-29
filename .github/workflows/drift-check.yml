@@ -36,6 +36,11 @@ jobs:
           token: ${{ env.STORE_DEPLOY_KEY || github.token }}
           ssh-key: ${{ secrets.STORE_DEPLOY_KEY }}
 
+      - name: Add local bin to PATH (openspec, habit-hooks CLIs)
+        run: |
+          echo "${{ github.workspace }}/app-repo/bin" >> "$GITHUB_PATH"
+          chmod +x ${{ github.workspace }}/app-repo/bin/openspec ${{ github.workspace }}/app-repo/bin/habit-hooks
+
       - name: Verify openspec CLI availability
         id: openspec-cli
         run: |
