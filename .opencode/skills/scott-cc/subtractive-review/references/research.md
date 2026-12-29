@@ -27,5 +27,3 @@ Klotz expands the findings and their cultural and organizational causes in *Subt
 ## Limits
 
 The studies measure how people generate solutions, not whether subtraction is always better. This skill keeps the goal from step 1 as the judge, uses Chesterton's fence before any removal, and accepts `add-justified` as a valid verdict.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

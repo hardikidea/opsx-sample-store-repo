@@ -85,5 +85,3 @@ logs:
 - **Indentation:** Use tabs for recipe lines, not spaces (Makefile requirement).
 - **logs target:** Intentionally streams with `-f`. Do not chain it from other targets.
 - **Never overwrite:** If `Makefile` already exists in the project, skip entirely. Do not ask.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

@@ -69,5 +69,3 @@ schedules: {}
 - **Never overwrite:** If `foundry.yaml` already exists, skip entirely. Do not ask.
 - **Customization:** Users should add their own profiles and schedules based on their project needs.
 - **Documentation:** The examples show post-feature gates and scheduled reviews; see CLAUDE.md for the full schema.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

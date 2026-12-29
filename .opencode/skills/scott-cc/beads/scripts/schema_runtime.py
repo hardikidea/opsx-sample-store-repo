@@ -395,5 +395,3 @@ def assert_generated_current(schema_dir):
     for name, digest in SOURCE_HASHES.items():
         if hashlib.sha256((Path(schema_dir) / name).read_bytes()).hexdigest() != digest:
             raise RuntimeError("generated schema runtime is stale")
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

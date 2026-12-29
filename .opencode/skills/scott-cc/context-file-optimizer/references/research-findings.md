@@ -51,5 +51,3 @@ Source: "Do Context Files Help Coding Agents?" (arxiv.org/abs/2602.11988)
 ## Verbatim Conclusion
 
 > "Ultimately, we conclude that unnecessary requirements from context files make tasks harder, and human-written context files should describe only minimal requirements."
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

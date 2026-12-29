@@ -152,5 +152,3 @@ Read `references/research-findings.md` for the full experimental data supporting
 - Research findings are based on specific benchmarks — results may vary for niche domains or unusual project structures.
 - Does not cover IDE-specific context mechanisms (e.g., Cursor composer rules, Copilot workspace files) beyond the file formats listed.
 - Stop and ask for clarification if the project has multiple context files with unclear ownership or conflicting content.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

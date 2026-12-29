@@ -265,5 +265,3 @@ If you see these in existing AC (review mode) or catch yourself writing them, fi
 - Does not replace team retrospectives on what "done" means (Definition of Done).
 - Stop and ask for clarification if the story, scope, or success criteria are ambiguous.
 - Generated tests encode the criteria as written — a test only proves the criterion was implemented correctly, not that the criterion itself was the right requirement.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

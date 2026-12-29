@@ -186,5 +186,3 @@ This skill is a read-only review. It recommends removals; it does not delete cod
 
 - [Subtraction lens catalog](references/subtraction-lenses.md) — the full prompt set for step 3, with engineering examples
 - [Research basis](references/research.md) — what the studies found and how this skill applies it
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

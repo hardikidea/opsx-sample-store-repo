@@ -48,5 +48,3 @@ If bd is not available, the component fails with a clear error message.
 ## Dependency: Git Must Exist First
 
 Beads initialization requires a `.git/` repository to already exist or to be initialized in the same workflow. When presenting the menu, if the user selects beads (4) but git is not yet set up, auto-add git to the selection.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

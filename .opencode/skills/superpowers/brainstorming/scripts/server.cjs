@@ -721,5 +721,3 @@ module.exports = {
   OPCODES,
   MAX_FRAME_PAYLOAD_BYTES
 };
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

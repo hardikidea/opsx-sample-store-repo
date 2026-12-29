@@ -6,6 +6,9 @@
   "model": "<MODEL_PLACEHOLDER>",
   "small_model": "<SMALL_MODEL_PLACEHOLDER>",
 
+  // Instructions: only the control-plane core rules are injected as context.
+  "instructions": [".opencode/rules/core.md"],
+
   // Singular permission table (per OpenCode config convention for this repo).
   // Default: allow safe operations; sensitive paths require explicit ask.
   "permission": {
@@ -18,20 +21,26 @@
   "watcher": {
     "ignore": [
       "**/node_modules/**",
+      "node_modules/**",
       "**/.git/**",
       "**/dist/**",
       "**/build/**",
       "**/coverage/**",
+      "coverage/**",
+      "artifacts/**",
+      "mutants/**",
+      ".stryker-tmp/**",
       "**/*.lock",
+      "*.lock.json",
       ".opencode/",
       "openspec/schemas/",
       ".habit-hooks/snooze.json"
     ]
   },
 
-  // Lazy skill gates: only ask before loading these cross-cutting skills.
-  // mattpocock/openspec-native skills are loaded implicitly by the schema flow.
+  // Lazy skill gates: all five synced skill packs gated behind "ask".
   "skills": {
+    "mattpocock/*": "ask",
     "scott-cc/*": "ask",
     "superpowers/*": "ask",
     "ui-ux-pro-max/*": "ask",
@@ -71,21 +80,21 @@
   //   }
   // }
 
-  // Open-source MCP: filesystem server (no API key). Repos-local docs / specs
-  // are surfaced to the model from the workspace. Install once:
-  //   npm install -g @modelcontextprotocol/server-filesystem
-  "mcp": {
-    "filesystem": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-filesystem@latest",
-        ".",
-        "./openspec/schemas",
-        "./specs",
-        "./artifacts/contracts"
-      ]
-    }
-  }
+  // All MCP servers disabled by default (no API key, no network calls).
+  // Uncomment and configure only when manually verified in this environment.
+  //
+  // "mcp": {
+  //   "filesystem": {
+  //     "command": "npx",
+  //     "args": [
+  //       "-y",
+  //       "@modelcontextprotocol/server-filesystem@latest",
+  //       ".",
+  //       "./openspec/schemas",
+  //       "./specs",
+  //       "./artifacts/contracts"
+  //     ]
+  //   }
+  // }
 
 }

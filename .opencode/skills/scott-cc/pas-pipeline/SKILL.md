@@ -215,5 +215,3 @@ quality controls. This is an organizational convention, not PAS CLI behavior.
 - Every node and whole-pipeline execution are bounded.
 - Validation, info, and bounded dry-run passed.
 - Live execution used an isolated worktree and explicit logs.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

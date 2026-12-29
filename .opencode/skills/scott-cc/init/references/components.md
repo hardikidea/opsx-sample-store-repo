@@ -290,5 +290,3 @@ schedules: {}
 ```
 
 If `foundry.yaml` already exists, skip and note it.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

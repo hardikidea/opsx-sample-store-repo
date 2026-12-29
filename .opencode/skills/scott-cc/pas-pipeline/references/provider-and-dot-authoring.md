@@ -228,5 +228,3 @@ numbered files first. Use `phase-01`, `phase-02`, etc. consistently.
 `launch` passes its output directory to directory-mode `run`, which executes every
 `*.dot` there. Generate into a dedicated empty directory so stale pipelines cannot
 join the run.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

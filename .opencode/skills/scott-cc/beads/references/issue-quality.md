@@ -175,5 +175,3 @@ observed defect and scope; acceptance covers success/error/boundary behavior;
 **Conflicting request:** “Create a task to preserve the format and replace the
 format.” Refuse creation until the intended outcome is resolved. Pressure to
 “just file something” does not authorize an ambiguous durable record.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

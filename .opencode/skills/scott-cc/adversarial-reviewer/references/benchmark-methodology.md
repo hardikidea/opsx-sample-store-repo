@@ -21,5 +21,3 @@ Research basis and implications:
 - [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825): benchmark defects can overstate capability.
 - [OpenSSF CVE Benchmark](https://github.com/ossf-cve-benchmark/ossf-cve-benchmark): score both vulnerable and patched revisions.
 - [2025 CWE Top 25](https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html): risk-driven weakness coverage, not a finding quota.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

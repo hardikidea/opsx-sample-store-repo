@@ -117,5 +117,3 @@ All of these mean: pause, re-read the request, and simplify.
 - Does not replace language-specific best practices or domain-specific design patterns.
 - Not a substitute for code review by a human with domain knowledge.
 - Stop and ask for clarification if the scope of the change or success criteria are unclear.
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->
