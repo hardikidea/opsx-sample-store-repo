@@ -14,7 +14,7 @@ context:
   repo: app-repo
   plane: execution
   store_repo: openspec-store
-  store_ref: 04c13a8a8fdf4c73d2d8624b8a892f4877a28c31   # STORE_SHA (pinned, no floating ref)
+  store_ref: 073b7ee7a76f30c1e7c064d47c11694d82a70225   # STORE_SHA (pinned, no floating ref)
   projection_root: .
   projected_paths:
     - .opencode/rules
@@ -34,6 +34,6 @@ operations:
   apply:
     guidance: >
       diff-only apply: report surviving mutants only; habit-hooks first, then
-      fresh habit-hooks-review sub-agent. Lazy-load ui-ux-pro-max only when
-      design.md targets UI/design pages. Mutation testing scoped to design.md
-      targets only. .habit-hooks/snooze.json must remain {} on main.
+      fresh habit-hooks-review sub-agent. ui-ux-pro-max is MANDATED for the
+      design stage when design.md targets UI/design pages (ask-gated, lazy).
+      Mutation testing scoped to design.md targets only. .habit-hooks/snooze.json must remain {} on main.

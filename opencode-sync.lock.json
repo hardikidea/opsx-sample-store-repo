@@ -3,7 +3,7 @@
   "repo": "app-repo",
   "plane": "execution",
   "store_repo": "openspec-store",
-  "store_ref": "04c13a8a8fdf4c73d2d8624b8a892f4877a28c31",
+  "store_ref": "073b7ee7a76f30c1e7c064d47c11694d82a70225",
   "store_url": "https://github.com/<org>/openspec-store.git",
   "artifacts_root": "artifacts/",
   "projections": [
