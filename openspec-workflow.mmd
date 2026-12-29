@@ -1,0 +1,40 @@
+flowchart TD
+    %% OpenSpec app workflow — mattpocock-flow schema: proposal -> specs -> design -> apply
+
+    Start([User: first requirement]) --> Proposal
+
+    subgraph Stage1["Stage: proposal"]
+        A1[proposal.md] -->|one capability per vertical slice| A2[< 150 lines]
+        A2 -->|approved in openspec-store| A3[entry guard passed]
+    end
+
+    subgraph Stage2["Stage: specs"]
+        B1[spec.md] -->|contracts / interfaces only| B2[entry: approved proposal.md]
+    end
+
+    subgraph Stage3["Stage: design"]
+        C1[design.md] -->|< 250 lines| C2[mutation tests written red]
+        C2 -->|scoped to design.md targets| C3[entry: approved spec.md]
+        C3 -.->|lazy, ask-gated: UI/design pages| C4[(ui-ux-pro-max)]
+    end
+
+    subgraph Stage4["Stage: apply"]
+        D1[habit-hooks] -->|clean| D2[habit-hooks-review: fresh sub-agent]
+        D2 -->|clean| D3[snooze.json == {}]
+        D3 -->|mutation tests green >= 80%| D4[artifacts/changes/<change-id>/>
+        D4 -->|entry: approved design.md| D5
+        D5 -.->|lazy: UI/design pages| D6[(ui-ux-pro-max)]
+    end
+
+    A3 -->|specs/proposal.md| B1
+    B2 -->|specs/spec.md| C1
+    C3 -->|specs/design.md| D1
+
+    style Start fill:#e1f5e1,stroke:#2e7d32
+    style Stage1 fill:#fff3e0,stroke:#ef6c00
+    style Stage2 fill:#e3f2fd,stroke:#1565c0
+    style Stage3 fill:#f3e5f5,stroke:#7b1fa2
+    style Stage4 fill:#ffebee,stroke:#b71c1c
+
+    classDef skill fill:#ffe0b2,stroke:#ef6c00,stroke-width:2px
+    class C4,D6 skill
