@@ -1,0 +1,28 @@
+{
+  "name": "e2e",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "stack": "e2e",
+  "description": "End-to-end tests for opsx-sample-store-repo using Playwright with Page Object Model",
+  "scripts": {
+    "e2e:install": "npx playwright install --with-deps",
+    "e2e": "playwright test",
+    "e2e:headed": "playwright test --headed",
+    "e2e:debug": "playwright test --debug",
+    "e2e:ui": "playwright test --ui",
+    "e2e:report": "playwright show-report",
+    "e2e:codegen": "playwright codegen",
+    "e2e:chromium": "playwright test --project chromium",
+    "e2e:firefox": "playwright test --project firefox",
+    "e2e:webkit": "playwright test --project webkit",
+    "e2e:ci": "playwright test --reporter=github"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.53.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
