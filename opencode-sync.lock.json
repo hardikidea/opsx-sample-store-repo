@@ -4,7 +4,7 @@
   "plane": "execution",
   "store_repo": "openspec-store",
   "store_ref": "c840041c7c023a691bc05e5fdba40438d56bf8e7",
-  "store_url": "https://github.com/<org>/openspec-store.git",
+  "store_url": "git@github.com:hardikidea/openspec-store.git",
   "artifacts_root": "artifacts/",
   "projections": [
     { "from": "openspec-store/rules", "to": ".opencode/rules", "read_only": true },
