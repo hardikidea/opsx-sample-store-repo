@@ -18,3 +18,5 @@ Handoff (exact):
 "Explorer complete. No open questions remain. Type /opsx-flux-propose to continue."
 
 Do not auto-run the next command.
+
+<!-- .generated: projected from openspec-store, read-only; do not edit. -->

@@ -21,3 +21,5 @@ Hard gates:
 
 Handoff (exact):
 "Archive complete. Requirement archived, merged to main, and validated. Cycle finished."
+
+<!-- .generated: projected from openspec-store, read-only; do not edit. -->

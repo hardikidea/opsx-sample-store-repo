@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "repo": "app-repo",
+  "repo": "opsx-sample-store-repo",
   "plane": "execution",
   "store_repo": "openspec-store",
   "store_ref": "c840041c7c023a691bc05e5fdba40438d56bf8e7",

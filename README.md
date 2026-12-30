@@ -1,11 +1,11 @@
-# app-repo — Execution Plane
+# opsx-sample-store-repo — Execution Plane
 
 Application code, artifacts, and OpenCode/Habit Hooks configuration for the
 hub-and-spoke OpenSpec workspace. This repo projects `rules/`, `skills/`, and
 `schemas/openspec-flux/` from `openspec-store` (control plane) as read-only.
 
 ```
-app-repo/
+opsx-sample-store-repo/
 ├── src/                          # application code (TDD; math.js + math.test.js)
 ├── artifacts/                    # changes/, contracts/, evaluations/ (NEVER synced to store)
 │   └── changes/_meta.template.json
@@ -34,8 +34,8 @@ app-repo/
 ```bash
 # 1. Clone both repos side by side (openspec-store is the control plane).
 git clone <openspec-store-url> ../openspec-store
-git clone <app-repo-url> app-repo
-cd app-repo
+git clone <opsx-sample-store-repo-url> opsx-sample-store-repo
+cd opsx-sample-store-repo
 
 # 2. Install the pre-commit guard.
 ln -s ../../.githooks/pre-commit .git/hooks/pre-commit
@@ -96,7 +96,7 @@ See `.opencode/commands/opsx-flux-flow.md` for full reference.
 
 Install: `ln -s ../../.githooks/pre-commit .git/hooks/pre-commit`
 
-## Promotion PR flow (app-repo -> openspec-store)
+## Promotion PR flow (opsx-sample-store-repo -> openspec-store)
 
 All rules/skills/schemas changes originate in `openspec-store`. If an approved
 `specs/` or `rules/` delta needs to flow back into the control plane:

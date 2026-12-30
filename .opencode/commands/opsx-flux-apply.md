@@ -23,3 +23,5 @@ Handoff (exact):
 "Apply complete. Implementation committed. Type /opsx-flux-archive to finish."
 
 Do not auto-run the next command.
+
+<!-- .generated: projected from openspec-store, read-only; do not edit. -->

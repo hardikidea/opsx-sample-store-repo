@@ -21,10 +21,10 @@ jobs:
   drift-check:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout app-repo (execution plane)
+      - name: Checkout opsx-sample-store-repo (execution plane)
         uses: actions/checkout@v4
         with:
-          path: app-repo
+          path: opsx-sample-store-repo
           token: ${{ github.token }}
 
       - name: Checkout openspec-store (control plane)
@@ -38,8 +38,8 @@ jobs:
 
       - name: Add local bin to PATH (openspec, habit-hooks CLIs)
         run: |
-          echo "${{ github.workspace }}/app-repo/bin" >> "$GITHUB_PATH"
-          chmod +x ${{ github.workspace }}/app-repo/bin/openspec ${{ github.workspace }}/app-repo/bin/habit-hooks
+          echo "${{ github.workspace }}/opsx-sample-store-repo/bin" >> "$GITHUB_PATH"
+          chmod +x ${{ github.workspace }}/opsx-sample-store-repo/bin/openspec ${{ github.workspace }}/opsx-sample-store-repo/bin/habit-hooks
 
       - name: Verify openspec CLI availability
         id: openspec-cli
@@ -53,7 +53,7 @@ jobs:
           fi
 
       - name: Re-project from store_ref and run drift self-test
-        working-directory: ./app-repo
+        working-directory: ./opsx-sample-store-repo
         env:
           OPENSPEC_SYNC: 1
         run: |
@@ -63,7 +63,7 @@ jobs:
             --store-repo "${STORE_REPO_URL}"
 
       - name: Fail on diff in projected paths or sync lock
-        working-directory: ./app-repo
+        working-directory: ./opsx-sample-store-repo
         run: |
           git status --porcelain
           # Any diff in .opencode, openspec/, or opencode-sync.lock.json means
@@ -77,7 +77,7 @@ jobs:
           fi
 
       - name: Flag snooze.json diffs for manual review
-        working-directory: ./app-repo
+        working-directory: ./opsx-sample-store-repo
         id: snooze
         run: |
           # .habit-hooks/snooze.json must be {} on main; any change is flagged.

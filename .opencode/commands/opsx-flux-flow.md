@@ -25,3 +25,5 @@ No command auto-starts the next. Each ends with an exact handoff line; you type 
 - `.habit-hooks/snooze.json` must be `{}` on main.
 - No edits inside `.opencode/`, `openspec/schemas/`, or projected paths unless `OPENSPEC_SYNC=1`.
 - Rules/skills/schema changes: edit in `openspec-store`, promote via `scripts/promote.sh`, then re-sync.
+
+<!-- .generated: projected from openspec-store, read-only; do not edit. -->

@@ -22,3 +22,5 @@ Handoff (exact):
 "Propose complete. proposal.md, spec.md, design.md, and tasks ready. Type /opsx-flux-apply to continue."
 
 Do not auto-run the next command.
+
+<!-- .generated: projected from openspec-store, read-only; do not edit. -->
