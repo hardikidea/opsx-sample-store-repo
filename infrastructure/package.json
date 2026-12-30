@@ -1,0 +1,23 @@
+{
+  "name": "infrastructure",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "stack": "infrastructure",
+  "description": "Terraform infrastructure for opsx-sample-store-repo",
+  "scripts": {
+    "infra:init": "terraform init",
+    "infra:fmt": "terraform fmt",
+    "infra:validate": "terraform validate",
+    "infra:plan:dev": "terraform plan -var-file=terraform.tfvars.dev",
+    "infra:plan:prod": "terraform plan -var-file=terraform.tfvars.prod",
+    "infra:apply:dev": "terraform apply -var-file=terraform.tfvars.dev",
+    "infra:apply:prod": "terraform apply -var-file=terraform.tfvars.prod",
+    "infra:destroy:dev": "terraform destroy -var-file=terraform.tfvars.dev",
+    "infra:destroy:prod": "terraform destroy -var-file=terraform.tfvars.prod",
+    "infra:output": "terraform output"
+  },
+  "engines": {
+    "terraform": ">=1.9"
+  }
+}

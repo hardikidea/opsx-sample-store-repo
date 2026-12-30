@@ -1,0 +1,4 @@
+environment = "dev"
+app_name    = "opsx-sample-store"
+instance_count = 2
+enable_monitoring = true
