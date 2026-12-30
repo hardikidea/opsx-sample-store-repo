@@ -1,0 +1,37 @@
+{
+  "name": "backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "stack": "backend",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "mutation": "stryker run"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@stryker-mutator/core": "^10.3.0",
+    "typescript-eslint": "^8.79.0",
+    "@stryker-mutator/vitest-runner": "^10.3.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
+    "stryker-html-reporter": "^0.18.1",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
