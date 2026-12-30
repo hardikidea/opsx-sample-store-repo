@@ -1,5 +1,0 @@
-interface:
-  display_name: "PR"
-  short_description: "Write a PR body that's fast to review"
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

@@ -1,5 +1,0 @@
-interface:
-  display_name: "Wizard"
-  short_description: "Generate an interactive setup wizard"
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

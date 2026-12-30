@@ -1,5 +1,0 @@
-interface:
-  display_name: "Prototype"
-  short_description: "Prototype to answer a design question"
-
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->
