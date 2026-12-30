@@ -1,6 +1,6 @@
-# openspec-store / schemas/mattpocock-flow/schema.yaml
+# openspec-store / schemas/openspec-flux/schema.yaml
 #
-# mattpocock-flow schema: a minimal, stage-gated flow.
+# openspec-flux schema: a minimal, stage-gated flow.
 #
 # Stage order (strict): proposal -> specs -> design -> apply
 #
@@ -8,7 +8,7 @@
 # is gated by the rules in rules/core.md.
 
 schema:
-  name: mattpocock-flow
+  name: openspec-flux
   version: 1
   description: "Vertical-slice, TDD-first, mutation-scoped flow with habit-hooks coaching."
   stages:
@@ -67,7 +67,7 @@ projection:
   read_only_paths:
     - .opencode/rules
     - .opencode/skills
-    - openspec/schemas/mattpocock-flow
+    - openspec/schemas/openspec-flux
   promotion: "scripts/promote.sh -> branch/PR in openspec-store -> re-sync"
 
 <!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->

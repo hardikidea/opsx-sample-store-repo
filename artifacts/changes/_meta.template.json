@@ -1,7 +1,7 @@
 {
   "template_version": 1,
   "change_id": "<change-id>",
-  "schema": "mattpocock-flow",
+  "schema": "openspec-flux",
   "stage": "apply",
   "source_proposal": "specs/proposal.md",
   "source_spec": "specs/spec.md",

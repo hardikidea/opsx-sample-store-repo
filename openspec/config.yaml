@@ -3,7 +3,7 @@
 # Projections from openspec-store are read-only; all schema/rule/skill changes
 # originate in openspec-store and are promoted via scripts/promote.sh.
 
-schema: mattpocock-flow
+schema: openspec-flux
 skillsScope: project          # lazy: gate only skills a stage actually needs
 
 stack:
@@ -19,7 +19,7 @@ context:
   projected_paths:
     - .opencode/rules
     - .opencode/skills
-    - openspec/schemas/mattpocock-flow
+    - openspec/schemas/openspec-flux
 
 rules:
   source: .opencode/rules/core.md

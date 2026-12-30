@@ -1,7 +1,7 @@
 # openspec-store / rules/core.md
 
 Control Plane governance rules. These rules apply to every change flowing
-through the mattpocock-flow schema (proposal -> specs -> design -> apply) and
+through the openspec-flux schema (proposal -> specs -> design -> apply) and
 to both the control plane (`openspec-store`) and the execution plane
 (`app-repo` projections).
 

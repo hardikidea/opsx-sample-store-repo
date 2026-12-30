@@ -8,7 +8,7 @@
 # Usage:
 #   scripts/sync.sh [--check] [--store-ref SHA] [--store-repo URL]
 #
-#   (no args)   Re-project rules/, skills/, schemas/mattpocock-flow/ from
+#   (no args)   Re-project rules/, skills/, schemas/openspec-flux/ from
 #               openspec-store at store_ref (recorded in opencode-sync.lock.json).
 #               Requires OPENSPEC_SYNC=1 to overwrite projected paths.
 #   --check     Sets OPENSPEC_SYNC=1, re-projects from store_ref, and runs a
@@ -62,7 +62,7 @@ fi
 PROJECTIONS=(
   ".opencode/rules|rules"
   ".opencode/skills|skills"
-  "openspec/schemas/mattpocock-flow|schemas/mattpocock-flow"
+  "openspec/schemas/openspec-flux|schemas/openspec-flux"
 )
 
 reproject() {

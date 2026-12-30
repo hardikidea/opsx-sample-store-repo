@@ -9,7 +9,7 @@
   "projections": [
     { "from": "openspec-store/rules", "to": ".opencode/rules", "read_only": true },
     { "from": "openspec-store/skills", "to": ".opencode/skills", "read_only": true },
-    { "from": "openspec-store/schemas/mattpocock-flow", "to": "openspec/schemas/mattpocock-flow", "read_only": true }
+    { "from": "openspec-store/schemas/openspec-flux", "to": "openspec/schemas/openspec-flux", "read_only": true }
   ],
   "integrity": {
     "no_floating_refs": true,

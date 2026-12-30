@@ -1,6 +1,6 @@
 ---
 name: ui-ux-pro-max
-description: Open-source UI/design page components and style system (gallery + preview) from https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git. MIT License; no API key required. Mandated for the mattpocock-flow design stage when design.md targets UI/design pages.
+description: Open-source UI/design page components and style system (gallery + preview) from https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git. MIT License; no API key required. Mandated for the openspec-flux design stage when design.md targets UI/design pages.
 ---
 
 # ui-ux-pro-max (open source)
@@ -39,7 +39,7 @@ License: MIT License (fully open source — Basic Version)
 
 Supported stacks (default HTML + Tailwind): React, Next.js, shadcn/ui, Vue, Nuxt.js, Nuxt UI, Angular, Laravel, Svelte, Astro, Three.js, JavaFX, WPF, WinUI 3, Avalonia, Uno Platform, UWP, SwiftUI, Jetpack Compose, React Native, Flutter.
 
-## Mattpocock-flow stage integration
+## Openspec-flux stage integration
 
 | Stage   | Role                                                   |
 |---------|--------------------------------------------------------|
@@ -59,7 +59,7 @@ UI React components (Next.js / Tailwind): `GalleryGrid`, `StyleCard`, `StylePrev
 
 - `opencode.jsonc`: `ui-ux-pro-max/*` -> `ask` (all five skill packs gated; singular `permission` table). MCP disabled by default.
 - `openspec/config.yaml`: lazy-load `ui-ux-pro-max` only when `design.md` targets UI/design pages; single `stack` block, per-stage line caps.
-- `openspec-store/schemas/mattpocock-flow/schema.yaml`: `design.required_skills` includes `ui-ux-pro-max`.
+- `openspec-store/schemas/openspec-flux/schema.yaml`: `design.required_skills` includes `ui-ux-pro-max`.
 
 ## Notes
 

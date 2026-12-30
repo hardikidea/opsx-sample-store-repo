@@ -3,7 +3,7 @@
 # openspec — local OpenSpec CLI (Control Plane tooling, execution-plane copy).
 #
 # Provides the commands referenced by CI drift-check and docs so no external
-# install is required to verify the mattpocock-flow schema.
+# install is required to verify the openspec-flux schema.
 #
 # Usage:
 #   openspec --version
@@ -36,16 +36,16 @@ case "$cmd" in
           exit 1
         fi
         # Minimal validation: file is readable YAML-ish and declares the
-        # mattpocock-flow stage sequence proposal -> specs -> design -> apply.
-        if ! grep -qE 'name: mattpocock-flow' "$schema_file"; then
-          echo "error: $schema_file is not a mattpocock-flow schema" >&2
+        # openspec-flux stage sequence proposal -> specs -> design -> apply.
+        if ! grep -qE 'name: openspec-flux' "$schema_file"; then
+          echo "error: $schema_file is not a openspec-flux schema" >&2
           exit 1
         fi
         if ! grep -qE 'stages:' "$schema_file"; then
           echo "error: $schema_file missing stages section" >&2
           exit 1
         fi
-        echo "OK: $schema_file is a valid mattpocock-flow schema"
+        echo "OK: $schema_file is a valid openspec-flux schema"
         ;;
       *)
         echo "error: unknown openspec schema subcommand: $sub" >&2

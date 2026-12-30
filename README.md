@@ -2,7 +2,7 @@
 
 Application code, artifacts, and OpenCode/Habit Hooks configuration for the
 hub-and-spoke OpenSpec workspace. This repo projects `rules/`, `skills/`, and
-`schemas/mattpocock-flow/` from `openspec-store` (control plane) as read-only.
+`schemas/openspec-flux/` from `openspec-store` (control plane) as read-only.
 
 ```
 app-repo/
@@ -15,7 +15,7 @@ app-repo/
 ├── .opencode/                    # read-only projection from openspec-store
 │   ├── rules/                    # (projected from openspec-store/rules)
 │   └── skills/                   # (projected from openspec-store/skills)
-├── openspec/schemas/mattpocock-flow/   # read-only projection from openspec-store
+├── openspec/schemas/openspec-flux/   # read-only projection from openspec-store
 ├── scripts/
 │   ├── sync.sh                   # re-project from store_ref; --check drift self-test
 │   └── promote.sh                # copy approved specs/ or rules/ deltas -> openspec-store PR
@@ -52,7 +52,7 @@ npm test
 
 # 5. Verify OpenSpec CLI (provided locally under bin/; no external install required).
 bin/openspec --version
-bin/openspec schema validate openspec/schemas/mattpocock-flow/schema.yaml
+bin/openspec schema validate openspec/schemas/openspec-flux/schema.yaml
 # (sync.sh also validates SKILL.md fixtures with python3 + jq.)
 ```
 
@@ -103,7 +103,7 @@ OPENSPEC_SYNC=1 ./scripts/sync.sh --check
 
 ## OpenSpec config
 
-`openspec/config.yaml` pins `schema: mattpocock-flow`, `skillsScope: project`,
+`openspec/config.yaml` pins `schema: openspec-flux`, `skillsScope: project`,
 and the store ref. Mutation testing (stryker) is scoped to `design.md` targets
 only (`stryker.config.json`, threshold 80%).
 
