@@ -3,7 +3,7 @@
 // These tests are the seams that mutation testing (stryker) targets for the
 // design.md that owns this module.
 
-import { assert } from "node:assert/strict";
+import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { add, subtract, multiply, divide, isPositive } from "./math.js";
 
