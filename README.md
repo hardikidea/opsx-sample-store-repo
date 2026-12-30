@@ -74,6 +74,19 @@ without an approved `proposal.md` in `openspec-store`.
 approved `proposal.md` with an expiry and owner; unapproved/expired snoozes
 fail CI drift & snooze audit.
 
+## opsx-flux slash commands (projected from openspec-store)
+
+Run in order; each command ends with a handoff — type the next explicitly.
+
+```bash
+/opsx-flux-explorer   # research + grill, zero open questions
+/opsx-flux-propose    # proposal.md, spec.md, design.md, tasks
+/opsx-flux-apply      # TDD → habit-hooks → habit-hooks-review → stryker ≥80% → commit
+/opsx-flux-archive    # review → docs → merge → archive → openspec validate --all --strict
+```
+
+See `.opencode/commands/opsx-flux-flow.md` for full reference.
+
 ## Hooks
 
 `.githooks/pre-commit`:
