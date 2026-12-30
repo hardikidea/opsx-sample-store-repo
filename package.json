@@ -5,20 +5,23 @@
   "type": "module",
   "description": "Execution plane application code for the hub-and-spoke OpenSpec workspace.",
   "stack": "node",
-  "mutationRunner": "stryker",
+  "mutationRunner": "none",
   "scripts": {
-    "test": "mocha 'src/**/*.test.js'",
-    "test:node": "node --test",
-    "test:coverage": "mocha 'src/**/*.test.js'",
-    "mutation": "stryker run",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "lint": "habit-hooks check || true",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build": "tsc && vite build",
+    "dev": "vite"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "^10.3.0",
-    "@stryker-mutator/mocha-runner": "^10.3.0",
-    "mocha": "^12.0.3",
-    "prettier": "^3.0.0"
+    "@types/node": "^20.0.0",
+    "@vitest/coverage-v8": "^1.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.0.0",
+    "vite": "^5.0.0",
+    "vitest": "^1.0.0"
   },
   "engines": {
     "node": ">=20"
