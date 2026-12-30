@@ -2,16 +2,22 @@
   "name": "opsx-sample-store-repo",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Execution plane application code for the hub-and-spoke OpenSpec workspace.",
   "stack": "node",
   "mutationRunner": "stryker",
   "scripts": {
-    "test": "node --test",
-    "test:coverage": "node --test --experimental-test-coverage",
+    "test": "mocha 'src/**/*.test.js'",
+    "test:node": "node --test",
+    "test:coverage": "mocha 'src/**/*.test.js'",
+    "mutation": "stryker run",
     "lint": "habit-hooks check || true",
     "format": "prettier --write ."
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.3.0",
+    "@stryker-mutator/mocha-runner": "^10.3.0",
+    "mocha": "^12.0.3",
     "prettier": "^3.0.0"
   },
   "engines": {

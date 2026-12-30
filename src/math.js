@@ -1,4 +1,4 @@
-// app-repo / src / math.js
+// opsx-sample-store-repo / src / math.js
 // Minimal application module used to demonstrate TDD + scoped mutation testing
 // on a design.md target (see openspec-store rules/core.md).
 

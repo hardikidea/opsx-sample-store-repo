@@ -1,10 +1,9 @@
-// app-repo / src / math.test.js
+// opsx-sample-store-repo / src / math.test.js
 // TDD: tests written first (red) for the seam; implementation in math.js.
 // These tests are the seams that mutation testing (stryker) targets for the
 // design.md that owns this module.
-
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "mocha";
 import { add, subtract, multiply, divide, isPositive } from "./math.js";
 
 describe("math.add", () => {
