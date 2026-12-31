@@ -2,11 +2,11 @@ name: Drift & Snooze Audit
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
   schedule:
-    - cron: "0 2 * * *"   # daily drift audit
+    - cron: '0 2 * * *' # daily drift audit
 
 concurrency:
   group: drift-check-${{ github.ref }}
@@ -14,7 +14,7 @@ concurrency:
 
 env:
   STORE_REPO_URL: ${{ vars.STORE_REPO_URL || 'https://github.com/<org>/openspec-store.git' }}
-  STORE_REF: ${{ vars.STORE_REF || '9851b4ea13ffdb52a040148d7705288d720b1a72' }}  # STORE_SHA (pinned, no floating ref)
+  STORE_REF: ${{ vars.STORE_REF || '9851b4ea13ffdb52a040148d7705288d720b1a72' }} # STORE_SHA (pinned, no floating ref)
   ARTIFACTS_ROOT: artifacts/
 
 jobs:

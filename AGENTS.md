@@ -11,6 +11,7 @@ Do not inject memory up front. Load `memory/` files only when an agent (Claude, 
 **Start of session:** Read `memory/active-context.md` and `memory/tasks.md` to restore context. Never re-explain what's already there.
 
 **During work:** When you make a decision, finish a task, or hit a blocker, update the matching file immediately:
+
 - New decision → `memory/decisions.md`
 - Task done / in progress / blocked → `memory/tasks.md`
 - Context changed → `memory/active-context.md`
@@ -20,6 +21,7 @@ Do not inject memory up front. Load `memory/` files only when an agent (Claude, 
 ### Archive & reset (after `/opsx-flux-archive`)
 
 When a change is archived:
+
 1. Copy the current `memory/` snapshot to `memory/archive/<change-id>-<date>/`.
 2. Reset all `memory/` working files to empty templates (clear objectives, blockers, progress, tasks, decisions).
 3. Do not commit archived memory snapshots unless they contain a decision worth keeping.
@@ -27,12 +29,14 @@ When a change is archived:
 This keeps memory lightweight for the next change while preserving a record of what was true during this one.
 
 ### Files (memory/)
+
 - `active-context.md` — current objectives, blockers, recent progress, pending tasks
 - `tasks.md` — task states, updated incrementally
 - `decisions.md` — architectural choices, workflow patterns, implementation strategies
 - `project-summary.md` — project goals, reusable workflows, recurring preferences
 
 ### Rules
+
 1. Keep memory lightweight — simple, structured, easy to review and update.
 2. Store high-value context only.
 3. Organize structurally — categorized files, no giant unstructured logs.

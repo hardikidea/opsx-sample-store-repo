@@ -90,6 +90,7 @@ See `.opencode/commands/opsx-flux-flow.md` for full reference.
 ## Hooks
 
 `.githooks/pre-commit`:
+
 - Blocks edits to `.opencode/` and `openspec/schemas/` unless `OPENSPEC_SYNC=1`
   (authorized sync run only). Edit in `openspec-store` and promote instead.
 - Runs `habit-hooks check` if the CLI is installed.
@@ -123,6 +124,7 @@ only (`stryker.config.json`, threshold 80%).
 ## Verification
 
 CI (`.github/workflows/drift-check.yml`):
+
 - checks out `app-repo` and `openspec-store` (`STORE_REPO_URL`, optional
   `STORE_DEPLOY_KEY` / `GITHUB_TOKEN`),
 - verifies `openspec` CLI availability,

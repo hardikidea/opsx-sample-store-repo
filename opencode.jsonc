@@ -14,8 +14,12 @@
   "permission": {
     "default": "allow",
     "read": { ".env*": "deny", "**.env": "deny" },
-    "write": { ".opencode/**": "ask", "openspec/schemas/**": "ask", ".habit-hooks/snooze.json": "ask" },
-    "bash": { "default": "ask" }
+    "write": {
+      ".opencode/**": "ask",
+      "openspec/schemas/**": "ask",
+      ".habit-hooks/snooze.json": "ask",
+    },
+    "bash": { "default": "ask" },
   },
 
   "watcher": {
@@ -34,8 +38,8 @@
       "*.lock.json",
       ".opencode/",
       "openspec/schemas/",
-      ".habit-hooks/snooze.json"
-    ]
+      ".habit-hooks/snooze.json",
+    ],
   },
 
   // Lazy skill gates: all five synced skill packs gated behind "ask".
@@ -44,27 +48,38 @@
     "scott-cc/*": "ask",
     "superpowers/*": "ask",
     "ui-ux-pro-max/*": "ask",
-    "habit-hooks/*": "ask"
+    "habit-hooks/*": "ask",
   },
 
   // .env* read denials: never surface secret files to the model context.
   "deny": [
     { "tool": "read", "pattern": ".env*" },
-    { "tool": "read", "pattern": "**.env" }
+    { "tool": "read", "pattern": "**.env" },
   ],
 
   // Safe bash defaults: read-only inspection allowed, destructive/network
   // commands require explicit approval.
   "bash": {
     "allow": [
-      "git status", "git diff", "git log --oneline -*", "git branch",
-      "ls", "cat", "head", "tail", "grep", "rg", "find", "stat",
-      "node --version", "npm --version", "python3 --version", "openspec --version"
+      "git status",
+      "git diff",
+      "git log --oneline -*",
+      "git branch",
+      "ls",
+      "cat",
+      "head",
+      "tail",
+      "grep",
+      "rg",
+      "find",
+      "stat",
+      "node --version",
+      "npm --version",
+      "python3 --version",
+      "openspec --version",
     ],
-    "deny": [
-      "rm -rf", "curl ", "wget ", "sudo ", "chmod 777", "mkfs", "dd "
-    ]
-  }
+    "deny": ["rm -rf", "curl ", "wget ", "sudo ", "chmod 777", "mkfs", "dd "],
+  },
 
   // Optional MCP block — context7 (commercial, requires CONTEXT7_API_KEY).
   // Uncomment and configure only if you have a Context7 key; otherwise the
@@ -96,5 +111,4 @@
   //     ]
   //   }
   // }
-
 }

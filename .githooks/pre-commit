@@ -46,7 +46,35 @@ else
   echo "  no projected-path edits staged — OK."
 fi
 
-# 2. Run habit-hooks check if installed.
+# 2. Run prettier check on staged files.
+echo "pre-commit: running prettier check ..."
+staged="$(git diff --cached --name-only --diff-filter=ACM)"
+prettier_files=""
+while IFS= read -r f; do
+  case "$f" in
+    *.js|*.ts|*.tsx|*.json|*.md|*.yaml|*.yml|*.css|*.html) prettier_files="$prettier_files $f" ;;
+  esac
+done <<< "$staged"
+if [[ -n "$prettier_files" ]]; then
+  # shellcheck disable=SC2086
+  if ! npx prettier --check $prettier_files; then
+    echo "error: prettier check failed — run 'npm run format' to fix formatting" >&2
+    exit 1
+  fi
+  echo "  prettier check passed — OK."
+else
+  echo "  no formatable files staged — skipping prettier."
+fi
+
+# 3. Run eslint over the project.
+echo "pre-commit: running eslint ..."
+if ! npx eslint . --max-warnings 0; then
+  echo "error: eslint failed — fix lint errors before committing" >&2
+  exit 1
+fi
+echo "  eslint passed — OK."
+
+# 4. Run habit-hooks check if installed.
 # Prefer the local execution-plane copy; a global habit-hooks on PATH may be
 # a different tool (habit-sensors/habit-mapper) that rejects --config/check.
 if [[ -x "$APP_ROOT/bin/habit-hooks" ]]; then

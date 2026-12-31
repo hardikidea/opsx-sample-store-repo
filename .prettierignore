@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.lock
+.git/
+.opencode/
+openspec/
+backend/
+frontend/
+e2e/
