@@ -191,6 +191,23 @@ describe("rbac middleware guards", () => {
       expect(res.statusCode).toBe(403);
       expect(next.called).toBe(false);
     });
+
+    it("calls next when scoped grant satisfies unscoped requirement", () => {
+      const req: any = { user: { ...editorUser, permissions: ["orders:read:order-123"] } };
+      const res = fakeRes();
+      const next = fakeNext();
+      requirePermissions(["orders:read"])(req, res, next);
+      expect(next.called).toBe(true);
+    });
+
+    it("returns 403 when unscoped grant does not satisfy scoped requirement", () => {
+      const req: any = { user: { ...editorUser, permissions: ["orders:read"] } };
+      const res = fakeRes();
+      const next = fakeNext();
+      requirePermissions(["orders:read:order-123"])(req, res, next);
+      expect(res.statusCode).toBe(403);
+      expect(next.called).toBe(false);
+    });
   });
 
   describe("requireAnyPermission (any-of)", () => {
@@ -208,6 +225,23 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requireAnyPermission(["orders:delete", "users:read"])(req, res, next);
       expect(next.called).toBe(true);
+    });
+
+    it("calls next when scoped grant satisfies unscoped any-of requirement", () => {
+      const req: any = { user: { ...editorUser, permissions: ["orders:read:order-123"] } };
+      const res = fakeRes();
+      const next = fakeNext();
+      requireAnyPermission(["orders:read", "users:write"])(req, res, next);
+      expect(next.called).toBe(true);
+    });
+
+    it("returns 403 when no scoped grant matches unscoped requirement", () => {
+      const req: any = { user: { ...editorUser, permissions: ["orders:write:order-123"] } };
+      const res = fakeRes();
+      const next = fakeNext();
+      requireAnyPermission(["orders:read", "users:write"])(req, res, next);
+      expect(res.statusCode).toBe(403);
+      expect(next.called).toBe(false);
     });
 
     it("returns 403 when user matches none", () => {

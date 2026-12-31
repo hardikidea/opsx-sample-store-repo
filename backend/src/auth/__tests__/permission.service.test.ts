@@ -123,4 +123,25 @@ describe("permission service (RBAC CRUD)", () => {
       "permission not found",
     );
   });
+
+  it("updates permission key", async () => {
+    const created = await service.createPermission("orders:read", "orders", "read");
+    const updated = await service.updatePermission(created.id, {
+      key: "orders:write",
+    });
+    expect(updated.key).toBe("orders:write");
+    expect(updated.resource).toBe("orders");
+    expect(updated.action).toBe("read");
+  });
+
+  it("updates permission resource and action", async () => {
+    const created = await service.createPermission("orders:read", "orders", "read");
+    const updated = await service.updatePermission(created.id, {
+      resource: "users",
+      action: "write",
+    });
+    expect(updated.key).toBe("orders:read");
+    expect(updated.resource).toBe("users");
+    expect(updated.action).toBe("write");
+  });
 });
