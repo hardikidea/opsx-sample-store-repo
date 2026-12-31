@@ -65,6 +65,11 @@ export class MfaService {
     return record !== null && record.enrolled;
   }
 
+  async isMfaVerified(userId: string): Promise<boolean> {
+    const record = await this.repo.findByUserId(userId);
+    return record !== null && record.verified;
+  }
+
   async verifyMfaCode(userId: string, code: string): Promise<{ success: boolean; locked?: boolean }> {
     const record = await this.repo.findByUserId(userId);
     if (!record) {

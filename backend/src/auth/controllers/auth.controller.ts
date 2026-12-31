@@ -147,9 +147,12 @@ export class AuthController {
       return;
     }
 
+    const mfaVerified = await this.mfaService.isMfaVerified(user.id);
+
     const accessToken = this.tokenService.issueAccessToken({
       sub: user.id,
       role: user.role,
+      ...(mfaVerified ? { mfaVerified: true } : {}),
     });
 
     res.status(200).json({
@@ -171,6 +174,8 @@ export class AuthController {
         tokenHash,
         new Date(Date.now() + PASSWORD_RESET_TTL_MS)
       );
+      // Revoke all existing sessions/refresh tokens at request time (spec AC16)
+      await this.refreshTokenRepo.revokeAllForUser(user.id);
       // In production, send token via email here
     }
 
@@ -196,14 +201,22 @@ export class AuthController {
       return;
     }
 
+    try {
+      await this.userService.updatePassword(
+        // Look up email from userId to change the password
+        await this.lookupEmailByUserId(record.userId),
+        newPassword
+      );
+    } catch {
+      // User deleted between reset request and confirm — token still valid,
+      // but no account to reset. Return 401 instead of 500.
+      res.status(401).json({ error: "reset token invalid or expired" });
+      return;
+    }
+
+    // Mark the reset token used only after the password has been changed,
+    // so a failed password change leaves the token available for retry.
     await this.passwordResetRepo.markUsed(tokenHash);
-    await this.userService.updatePassword(
-      // We need email lookup from userId — add findUserById to get email, then update
-      // For now, updatePassword takes email; we need to look it up
-      // Use a helper: find user by id, then update by email
-      await this.lookupEmailByUserId(record.userId),
-      newPassword
-    );
 
     // Revoke all existing sessions/refresh tokens after password reset
     await this.refreshTokenRepo.revokeAllForUser(record.userId);

@@ -223,6 +223,29 @@ describe("Auth routes", () => {
         vi.useRealTimers();
       }
     });
+
+    it("preserves mfaVerified on refresh for MFA-verified users", async () => {
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const result = await mfaService.enrollMfa(alice!.id);
+      const code = await mfaService.generateTotpCode(result.secret);
+
+      // Login with MFA → token carries mfaVerified
+      const login = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+        mfaCode: code,
+      });
+      expect(login.status).toBe(200);
+      const payload = tokenService.verifyAccessToken(login.json.accessToken);
+      expect(payload.mfaVerified).toBe(true);
+
+      // Refresh → new access token still carries mfaVerified
+      const refreshToken = login.json.refreshToken;
+      const res = await request("POST", "/auth/refresh", { refreshToken });
+      expect(res.status).toBe(200);
+      const refreshedPayload = tokenService.verifyAccessToken(res.json.accessToken);
+      expect(refreshedPayload.mfaVerified).toBe(true);
+    });
   });
 
   describe("POST /auth/logout", () => {
@@ -277,6 +300,28 @@ describe("Auth routes", () => {
       expect(res.status).toBe(200);
       expect(res.json.ok).toBe(true);
     });
+
+    it("revokes existing sessions at request time", async () => {
+      const login = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+      });
+      const refreshToken = login.json.refreshToken;
+
+      // Refresh works before password-reset request
+      const before = await request("POST", "/auth/refresh", { refreshToken });
+      expect(before.status).toBe(200);
+
+      // Request password reset
+      const res = await request("POST", "/auth/password-reset/request", {
+        email: "alice@example.com",
+      });
+      expect(res.status).toBe(200);
+
+      // Refresh token no longer works after request
+      const after = await request("POST", "/auth/refresh", { refreshToken });
+      expect(after.status).toBe(401);
+    });
   });
 
   describe("POST /auth/password-reset/confirm", () => {
@@ -314,6 +359,19 @@ describe("Auth routes", () => {
       const plainToken = "expired-token";
       const tokenHash = await tokenService.hashRefreshToken(plainToken);
       await passwordResetRepo.create(alice!.id, tokenHash, new Date(Date.now() - 1000));
+
+      const res = await request("POST", "/auth/password-reset/confirm", {
+        token: plainToken,
+        newPassword: "newpassword123",
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it("returns 401 when user deleted between reset request and confirm", async () => {
+      const plainToken = "deleted-user-token";
+      const tokenHash = await tokenService.hashRefreshToken(plainToken);
+      // Create reset token for a non-existent user (simulating deletion)
+      await passwordResetRepo.create("deleted-user", tokenHash, new Date(Date.now() + 15 * 60 * 1000));
 
       const res = await request("POST", "/auth/password-reset/confirm", {
         token: plainToken,
