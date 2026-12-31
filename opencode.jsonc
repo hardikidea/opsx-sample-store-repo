@@ -49,6 +49,8 @@
     "superpowers/*": "ask",
     "ui-ux-pro-max/*": "ask",
     "habit-hooks/*": "ask",
+    "naming-analyzer/*": "ask",
+    "session-handoff/*": "ask",
   },
 
   // .env* read denials: never surface secret files to the model context.
