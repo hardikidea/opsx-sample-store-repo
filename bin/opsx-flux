@@ -6,8 +6,21 @@ PROFILE=""
 HOST_IP="127.0.0.1"
 
 usage() {
-  echo "Usage: opsx-flux {up|down|restart|logs|status} [--profile e2e]"
-  exit 1
+  cat <<EOF
+Usage: opsx-flux {up|down|restart|logs|status} [--profile e2e]
+
+Commands:
+  up       Run pre-flight gate, then start services (detached).
+  down     Stop and remove all services (no gate).
+  restart  Run pre-flight gate, then down + up (detached).
+  logs     Follow container logs.
+  status   Show container state and access URLs.
+
+Options:
+  --profile e2e   Include the e2e service.
+  --help          Show this help message.
+EOF
+  exit 0
 }
 
 load_env() {
@@ -23,10 +36,17 @@ parse_args() {
   shift || true
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --help|-h) usage ;;
       --profile) PROFILE="$2"; shift 2 ;;
       *) echo "Unknown arg: $1"; usage ;;
     esac
   done
+
+  # Validate profile value.
+  if [[ -n "$PROFILE" && "$PROFILE" != "e2e" ]]; then
+    echo "Error: unsupported profile '$PROFILE'. Use 'e2e' or omit." >&2
+    exit 2
+  fi
 }
 
 run_preflight() {
@@ -44,6 +64,17 @@ compose_cmd() {
   docker compose "${args[@]}" "$@"
 }
 
+container_ip() {
+  local name="$1"
+  if docker inspect "$name" >/dev/null 2>&1; then
+    local ip
+    ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name" 2>/dev/null || true)
+    if [[ -n "$ip" && "$ip" != "<no value>" ]]; then
+      echo "$ip"
+    fi
+  fi
+}
+
 print_endpoints() {
   echo ""
   echo "========================================"
@@ -58,10 +89,16 @@ print_endpoints() {
 
   echo ""
   echo "--- Container IPs (docker network) ---"
-  for name in opsx-mysql opsx-redis opsx-backend opsx-frontend opsx-e2e; do
-    if docker inspect "$name" >/dev/null 2>&1; then
-      ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name")
+  local names=("opsx-mysql" "opsx-redis" "opsx-backend" "opsx-frontend")
+  if [[ "$PROFILE" == "e2e" ]]; then
+    names+=("opsx-e2e")
+  fi
+  for name in "${names[@]}"; do
+    ip=$(container_ip "$name" || true)
+    if [[ -n "$ip" ]]; then
       echo "  $name  ->  $ip"
+    else
+      echo "  $name  ->  (not running)"
     fi
   done
 
