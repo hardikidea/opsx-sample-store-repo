@@ -100,7 +100,7 @@ describe("Auth routes", () => {
       const alice = await userService.findUserByEmail("alice@example.com");
       const payload = tokenService.verifyAccessToken(res.json.accessToken);
       expect(payload.sub).toBe(alice!.id);
-      expect(payload.role).toBe("user");
+      expect(payload.roles).toEqual(["user"]);
       expect(payload.mfaVerified).toBeUndefined();
     });
 
@@ -139,7 +139,7 @@ describe("Auth routes", () => {
 
       const payload = tokenService.verifyAccessToken(res.json.accessToken);
       expect(payload.sub).toBe(alice!.id);
-      expect(payload.role).toBe("user");
+      expect(payload.roles).toEqual(["user"]);
       expect(payload.mfaVerified).toBe(true);
     });
 
@@ -559,7 +559,7 @@ describe("Auth routes", () => {
     });
 
     it("rejects token for a non-existent user", async () => {
-      const token = tokenService.issueAccessToken({ sub: "deleted-user", role: "user" });
+      const token = tokenService.issueAccessToken({ sub: "deleted-user", roles: ["user"], permissions: [] });
       const res = await request("GET", "/auth/me", undefined, {
         Authorization: `Bearer ${token}`,
       });

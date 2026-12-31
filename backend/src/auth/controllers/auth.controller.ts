@@ -37,7 +37,8 @@ export class AuthController {
       const user = await this.userService.createUser(email, password);
       const accessToken = this.tokenService.issueAccessToken({
         sub: user.id,
-        role: user.role,
+        roles: [user.role],
+        permissions: [],
       });
       const refreshToken = this.tokenService.issueRefreshToken();
       const tokenHash = await this.tokenService.hashRefreshToken(refreshToken);
@@ -99,7 +100,8 @@ export class AuthController {
 
     const accessToken = this.tokenService.issueAccessToken({
       sub: user.id,
-      role: user.role,
+      roles: [user.role],
+      permissions: [],
       ...(mfaVerified ? { mfaVerified: true } : {}),
     });
     const refreshToken = this.tokenService.issueRefreshToken();
@@ -151,7 +153,8 @@ export class AuthController {
 
     const accessToken = this.tokenService.issueAccessToken({
       sub: user.id,
-      role: user.role,
+      roles: [user.role],
+      permissions: [],
       ...(mfaVerified ? { mfaVerified: true } : {}),
     });
 

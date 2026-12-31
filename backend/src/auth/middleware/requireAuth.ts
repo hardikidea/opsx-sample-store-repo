@@ -14,7 +14,8 @@ export function requireAuth(tokenService: TokenService) {
       const payload = tokenService.verifyAccessToken(token);
       _req.user = {
         sub: payload.sub,
-        role: payload.role,
+        roles: payload.roles ?? [],
+        permissions: payload.permissions ?? [],
         ...(payload.mfaVerified !== undefined
           ? { mfaVerified: payload.mfaVerified }
           : {}),

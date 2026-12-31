@@ -6,7 +6,8 @@ const REFRESH_TOKEN_BYTES = 32;
 
 export interface AccessTokenPayload {
   sub: string;
-  role: string;
+  roles: string[];
+  permissions: string[];
   mfaVerified?: boolean;
 }
 
@@ -38,7 +39,8 @@ export class TokenService {
     }) as JwtPayload & AccessTokenPayload;
     return {
       sub: decoded.sub,
-      role: decoded.role,
+      roles: decoded.roles ?? [],
+      permissions: decoded.permissions ?? [],
       ...(decoded.mfaVerified !== undefined ? { mfaVerified: decoded.mfaVerified } : {}),
     };
   }

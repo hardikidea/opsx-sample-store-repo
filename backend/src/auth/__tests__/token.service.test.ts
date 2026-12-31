@@ -15,16 +15,16 @@ describe("TokenService", () => {
 
   describe("issueAccessToken", () => {
     it("returns a signed JWT string", () => {
-      const token = service.issueAccessToken({ sub: "user-1", role: "user" });
+      const token = service.issueAccessToken({ sub: "user-1", roles: ["user"], permissions: [] });
       expect(typeof token).toBe("string");
       expect(token.length).toBeGreaterThan(0);
     });
 
     it("contains the subject and role in the payload", () => {
-      const token = service.issueAccessToken({ sub: "user-1", role: "admin" });
+      const token = service.issueAccessToken({ sub: "user-1", roles: ["admin"], permissions: [] });
       const payload = service.verifyAccessToken(token);
       expect(payload.sub).toBe("user-1");
-      expect(payload.role).toBe("admin");
+      expect(payload.roles).toEqual(["admin"]);
     });
 
     it("throws when the secret is missing", () => {
@@ -37,7 +37,7 @@ describe("TokenService", () => {
     it("throws on an expired token", () => {
       const expiredService = new TokenService();
       const token = expiredService.issueAccessToken(
-        { sub: "user-1", role: "user" },
+        { sub: "user-1", roles: ["user"], permissions: [] },
         { expiresIn: "-1s" }
       );
       expect(() => expiredService.verifyAccessToken(token)).toThrow();
@@ -46,7 +46,7 @@ describe("TokenService", () => {
     it("throws on a token signed with a different secret", () => {
       vi.stubEnv("JWT_SECRET", "original-secret");
       const original = new TokenService();
-      const token = original.issueAccessToken({ sub: "user-1", role: "user" });
+      const token = original.issueAccessToken({ sub: "user-1", roles: ["user"], permissions: [] });
 
       vi.stubEnv("JWT_SECRET", "different-secret");
       const attacker = new TokenService();

@@ -11,7 +11,7 @@ describe("auth middleware", () => {
   beforeEach(() => {
     vi.stubEnv("JWT_SECRET", "test-secret-key-do-not-use-in-production");
     tokenService = new TokenService();
-    validToken = tokenService.issueAccessToken({ sub: "user-1", role: "user" });
+    validToken = tokenService.issueAccessToken({ sub: "user-1", roles: ["user"], permissions: [] });
   });
 
   afterEach(() => {
@@ -86,7 +86,7 @@ describe("auth middleware", () => {
       requireAuth(tokenService)(req, res, next);
       expect(next.called).toBe(true);
       expect(req.user.sub).toBe("user-1");
-      expect(req.user.role).toBe("user");
+      expect(req.user.roles).toEqual(["user"]);
     });
 
     it("does not set mfaVerified when the token lacks it", () => {
@@ -111,7 +111,7 @@ describe("auth middleware", () => {
     });
 
     it("returns 403 when the user role is not allowed", () => {
-      const req: any = { user: { sub: "user-1", role: "user" } };
+      const req: any = { user: { sub: "user-1", roles: ["user"], permissions: [] } };
       const res = fakeRes();
       const next = fakeNext();
       requireRole(["admin"])(req, res, next);
@@ -121,7 +121,7 @@ describe("auth middleware", () => {
     });
 
     it("calls next when the user role is allowed", () => {
-      const req: any = { user: { sub: "user-1", role: "admin" } };
+      const req: any = { user: { sub: "user-1", roles: ["admin"], permissions: [] } };
       const res = fakeRes();
       const next = fakeNext();
       requireRole(["admin"])(req, res, next);
@@ -129,7 +129,7 @@ describe("auth middleware", () => {
     });
 
     it("returns 403 when allowedRoles is empty", () => {
-      const req: any = { user: { sub: "user-1", role: "admin" } };
+      const req: any = { user: { sub: "user-1", roles: ["admin"], permissions: [] } };
       const res = fakeRes();
       const next = fakeNext();
       requireRole([])(req, res, next);
