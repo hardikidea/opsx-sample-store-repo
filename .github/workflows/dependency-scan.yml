@@ -42,6 +42,9 @@ jobs:
       - name: Gate: vitest tests
         run: npm test
 
+      - name: Run npm audit
+        run: npm audit --audit-level=high
+
       - name: Scan for dependency updates
         id: scan
         run: |
