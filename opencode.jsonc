@@ -51,6 +51,7 @@
     "habit-hooks/*": "ask",
     "naming-analyzer/*": "ask",
     "session-handoff/*": "ask",
+    "dependency-updater/*": "ask",
   },
 
   // .env* read denials: never surface secret files to the model context.
