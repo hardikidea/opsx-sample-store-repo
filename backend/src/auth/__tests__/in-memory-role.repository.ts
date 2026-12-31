@@ -47,7 +47,11 @@ export class InMemoryRoleRepository implements RoleRepository {
       this.byName.delete(role.name);
       this.byName.set(updates.name, id);
     }
-    const updated: Role = { ...role, ...updates };
+    const updated: Role = { ...role };
+    if (updates.name !== undefined) updated.name = updates.name;
+    if (updates.description !== undefined) {
+      updated.description = updates.description;
+    }
     this.roles.set(id, updated);
     return updated;
   }

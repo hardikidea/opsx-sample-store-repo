@@ -60,7 +60,14 @@ export class InMemoryPermissionRepository implements PermissionRepository {
       this.byKey.delete(perm.key);
       this.byKey.set(updates.key, id);
     }
-    const updated: Permission = { ...perm, ...updates };
+    const updated: Permission = { ...perm };
+    if (updates.key !== undefined) updated.key = updates.key;
+    if (updates.resource !== undefined) updated.resource = updates.resource;
+    if (updates.action !== undefined) updated.action = updates.action;
+    if (updates.scope !== undefined) updated.scope = updates.scope;
+    if (updates.description !== undefined) {
+      updated.description = updates.description;
+    }
     this.permissions.set(id, updated);
     return updated;
   }

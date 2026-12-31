@@ -150,6 +150,16 @@ describe("RBAC routes (role and permission management)", () => {
       expect(res.status).toBe(401);
     });
 
+    it("returns 400 when role name is missing", async () => {
+      const res = await request(
+        "POST",
+        "/auth/rbac/roles",
+        { description: "no name" },
+        { Authorization: `Bearer ${adminToken}` },
+      );
+      expect(res.status).toBe(400);
+    });
+
     it("rejects non-admin users", async () => {
       const res = await request(
         "POST",
@@ -205,6 +215,16 @@ describe("RBAC routes (role and permission management)", () => {
         { Authorization: `Bearer ${adminToken}` }
       );
       expect(res.status).toBe(409);
+    });
+
+    it("returns 400 when permission key/resource/action is missing", async () => {
+      const res = await request(
+        "POST",
+        "/auth/rbac/permissions",
+        { key: "orders:read" },
+        { Authorization: `Bearer ${adminToken}` },
+      );
+      expect(res.status).toBe(400);
     });
   });
 
@@ -524,6 +544,128 @@ describe("RBAC routes (role and permission management)", () => {
         { Authorization: `Bearer ${adminToken}` }
       );
       expect(res.status).toBe(200);
+    });
+  });
+
+  describe("create role validation", () => {
+    it("returns 400 when name is missing", async () => {
+      const res = await request(
+        "POST",
+        "/auth/rbac/roles",
+        {},
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      expect(res.status).toBe(400);
+    });
+
+    it("returns 400 when body is empty", async () => {
+      const res = await request(
+        "POST",
+        "/auth/rbac/roles",
+        undefined,
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe("update role partial", () => {
+    it("updates only name", async () => {
+      const createRes = await request(
+        "POST",
+        "/auth/rbac/roles",
+        { name: "editor", description: "Edit content" },
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      const roleId = (await createRes.json()).role.id;
+
+      const res = await request(
+        "PATCH",
+        `/auth/rbac/roles/${roleId}`,
+        { name: "super-editor" },
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.role.name).toBe("super-editor");
+      expect(body.role.description).toBe("Edit content");
+    });
+
+    it("updates only description", async () => {
+      const createRes = await request(
+        "POST",
+        "/auth/rbac/roles",
+        { name: "editor", description: "Edit content" },
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      const roleId = (await createRes.json()).role.id;
+
+      const res = await request(
+        "PATCH",
+        `/auth/rbac/roles/${roleId}`,
+        { description: "Extended edit" },
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.role.name).toBe("editor");
+      expect(body.role.description).toBe("Extended edit");
+    });
+  });
+
+  describe("create permission validation", () => {
+    it("returns 400 when key is missing", async () => {
+      const res = await request(
+        "POST",
+        "/auth/rbac/permissions",
+        { resource: "orders", action: "read" },
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      expect(res.status).toBe(400);
+    });
+
+    it("returns 400 when resource is missing", async () => {
+      const res = await request(
+        "POST",
+        "/auth/rbac/permissions",
+        { key: "orders:read", action: "read" },
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      expect(res.status).toBe(400);
+    });
+
+    it("returns 400 when action is missing", async () => {
+      const res = await request(
+        "POST",
+        "/auth/rbac/permissions",
+        { key: "orders:read", resource: "orders" },
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe("assign role validation", () => {
+    it("returns 400 when roleId is missing", async () => {
+      const res = await request(
+        "POST",
+        `/auth/rbac/users/${regularUserId}/roles`,
+        {},
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe("grant permission validation", () => {
+    it("returns 400 when permissionId is missing", async () => {
+      const res = await request(
+        "POST",
+        `/auth/rbac/users/${regularUserId}/permissions`,
+        {},
+        { Authorization: `Bearer ${adminToken}` }
+      );
+      expect(res.status).toBe(400);
     });
   });
 });
