@@ -53,21 +53,45 @@ else
   echo "habit-hooks: no .habit-hooks/snooze.json — OK"
 fi
 
-# 3. Ratchet structural scan over src/ (best effort, no external deps).
-#    Flags: TODO/FIXME left in implementation files, obvious `any` usage in TS.
-if [[ -d "$APP_ROOT/src" ]]; then
-  echo "habit-hooks: scanning src/ ..."
+# 3. Ratchet structural scan over watch_paths (src/, artifacts/changes/).
+#    Flags: TODO/FIXME/XXX markers, implicit `any` in TS, functions over 50 lines.
+WATCH_PATHS=("src" "artifacts/changes")
+for path in "${WATCH_PATHS[@]}"; do
+  DIR="$APP_ROOT/$path"
+  if [[ ! -d "$DIR" ]]; then
+    continue
+  fi
+  echo "habit-hooks: scanning $path/ ..."
   while IFS= read -r -d '' f; do
+    # stale markers
     if grep -nE 'TODO|FIXME|XXX' "$f" >/dev/null 2>&1; then
       echo "habit-hooks: WARN — stale marker in $f" >&2
     fi
+    # implicit any in TS
     if [[ "$f" == *.ts ]] && grep -nE ':\s*any(\b|[^a-zA-Z])' "$f" >/dev/null 2>&1; then
       echo "habit-hooks: FAIL — implicit any in $f" >&2
       fail=1
     fi
-  done < <(find "$APP_ROOT/src" -type f -print0)
-  echo "habit-hooks: src/ scan complete — OK"
-fi
+    # function length > 50 lines in TS (approximate: count lines between { and } at top level)
+    if [[ "$f" == *.ts ]]; then
+      long_funcs="$(awk '
+        /^export function / { in_func=1; start=NR; brace=0 }
+        in_func { for(i=1;i<=length;i++) { c=substr($0,i,1); if(c=="{") brace++; if(c=="}") brace--; } }
+        in_func && brace==0 && NR>start {
+          len=NR-start+1;
+          if(len>50) print FILENAME":"start":"len;
+          in_func=0;
+        }
+      ' "$f")"
+      if [[ -n "$long_funcs" ]]; then
+        echo "habit-hooks: FAIL — function over 50 lines:" >&2
+        echo "$long_funcs" >&2
+        fail=1
+      fi
+    fi
+  done < <(find "$DIR" -type f -print0)
+  echo "habit-hooks: $path/ scan complete — OK"
+done
 
 if [[ "$fail" -ne 0 ]]; then
   echo "habit-hooks: FAIL — structural smells detected" >&2

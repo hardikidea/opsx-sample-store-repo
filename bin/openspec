@@ -35,21 +35,37 @@ case "$cmd" in
           echo "error: schema file not found: $schema_file" >&2
           exit 1
         fi
-        # Minimal validation: file is readable YAML-ish and declares the
-        # openspec-flux stage sequence proposal -> specs -> design -> apply.
+        fail=0
+        # Must declare openspec-flux name
         if ! grep -qE 'name: openspec-flux' "$schema_file"; then
-          echo "error: $schema_file is not a openspec-flux schema" >&2
-          exit 1
+          echo "error: $schema_file is not an openspec-flux schema (missing name)" >&2
+          fail=1
         fi
+        # Must declare stages
         if ! grep -qE 'stages:' "$schema_file"; then
           echo "error: $schema_file missing stages section" >&2
+          fail=1
+        fi
+        # Must include the strict stage order: proposal -> specs -> design -> apply -> archive
+        for stage in proposal specs design apply archive; do
+          if ! grep -qE "id: $stage" "$schema_file"; then
+            echo "error: $schema_file missing stage: $stage" >&2
+            fail=1
+          fi
+        done
+        # Must declare mutation testing scoped to design.md targets only
+        if ! grep -qE "scope:.*design.md" "$schema_file"; then
+          echo "error: $schema_file missing mutation_testing scope (design.md targets only)" >&2
+          fail=1
+        fi
+        if [[ "$fail" -ne 0 ]]; then
           exit 1
         fi
         echo "OK: $schema_file is a valid openspec-flux schema"
         ;;
       *)
         echo "error: unknown openspec schema subcommand: $sub" >&2
-        echo "usage: openspec schema validate <schema.yaml>" >&2
+        echo "usage: openspec schema validate <file>" >&2
         exit 2
         ;;
     esac
