@@ -11,22 +11,22 @@ planned
 
 Acceptance criteria (one automated test per criterion):
 
-- [ ] AC1: login with valid credentials issues accessToken + refreshToken — Verify: vitest `auth.login.issues-tokens` passes
+- [x] AC1: login with valid credentials issues accessToken + refreshToken — Verify: vitest `auth.login.issues-tokens` passes — commit 402b6bf
 - [x] AC2: login without MFA code for MFA-enforced user returns mfaRequired — Verify: vitest `auth.login.mfa-required` passes — commit de8382b
 - [x] AC3: invalid credentials return HTTP 401, no tokens issued — Verify: vitest `auth.login.invalid-credentials` passes — commit de8382b
-- [ ] AC4: valid refresh token rotates to new accessToken + refreshToken — Verify: vitest `auth.refresh.rotates-token` passes
-- [ ] AC5: reused refresh token revokes entire family, returns HTTP 401 — Verify: vitest `auth.refresh.revoked-family` passes
+- [x] AC4: valid refresh token rotates to new accessToken + refreshToken — Verify: vitest `auth.refresh.rotates-token` passes — commit 402b6bf
+- [x] AC5: reused refresh token revokes entire family, returns HTTP 401 — Verify: vitest `auth.refresh.revoked-family` passes — commit 402b6bf
 - [x] AC6: refresh token past 1 day returns HTTP 401, requires re-auth — Verify: vitest `auth.refresh.expired-token` passes — commit de8382b
-- [ ] AC7: registration with unique email creates user with Argon2id hash — Verify: vitest `auth.register.unique-email` passes
-- [ ] AC8: duplicate email registration returns HTTP 409 — Verify: vitest `auth.register.duplicate-email` passes
-- [ ] AC9: password reset request issues single-use 15-minute token — Verify: vitest `auth.reset.request-issues-token` passes
-- [ ] AC10: expired/used reset token returns HTTP 401, password unchanged — Verify: vitest `auth.confirm.invalid-token` passes
-- [ ] AC11: MFA enroll stores secret and issues recovery codes — Verify: vitest `auth.mfa.enroll` passes
+- [x] AC7: registration with unique email creates user with Argon2id hash — Verify: vitest `auth.register.unique-email` passes — commit 402b6bf
+- [x] AC8: duplicate email registration returns HTTP 409 — Verify: vitest `auth.register.duplicate-email` passes — commit 402b6bf
+- [x] AC9: password reset request issues single-use 15-minute token — Verify: vitest `auth.reset.request-issues-token` passes — commit 402b6bf
+- [x] AC10: expired/used reset token returns HTTP 401, password unchanged — Verify: vitest `auth.confirm.invalid-token` passes — commit 402b6bf
+- [x] AC11: MFA enroll stores secret and issues recovery codes — Verify: vitest `auth.mfa.enroll` passes — commit 402b6bf
 - [x] AC12: invalid TOTP code returns HTTP 401, lockout after 5 failures — Verify: vitest `auth.mfa.invalid-code-lockout` passes — commit de8382b
 - [x] AC13: requireAuth middleware rejects missing/invalid Bearer token — Verify: vitest `auth.middleware.require-auth` passes — commit de8382b
 - [x] AC14: requireRole middleware grants admin, denies user on admin route — Verify: vitest `auth.middleware.require-role` passes — commit de8382b
 - [x] AC15: requireMfa middleware blocks unverified MFA user — Verify: vitest `auth.middleware.require-mfa` passes — commit de8382b
-- [ ] AC16: password reset revokes all existing sessions/refresh tokens — Verify: vitest `auth.reset.revokes-sessions` passes
+- [x] AC16: password reset revokes all existing sessions/refresh tokens — Verify: vitest `auth.reset.revokes-sessions` passes — commit 402b6bf
 - [ ] AC17: app fails to start in production without FORCE_HTTPS — Verify: vitest `auth.https.production-guard` passes
 
 ## 1. Foundation & Interfaces
