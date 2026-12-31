@@ -44,17 +44,25 @@ export class RbacController {
   };
 
   listRoles = async (_req: Request, res: Response): Promise<void> => {
-    const roles = await this.roleService.listRoles();
-    res.status(200).json({ roles });
+    try {
+      const roles = await this.roleService.listRoles();
+      res.status(200).json({ roles });
+    } catch {
+      res.status(500).json({ error: "failed to list roles" });
+    }
   };
 
   getRole = async (req: Request, res: Response): Promise<void> => {
-    const role = await this.roleService.findRoleById(req.params.id as string);
-    if (!role) {
-      res.status(404).json({ error: "role not found" });
-      return;
+    try {
+      const role = await this.roleService.findRoleById(req.params.id as string);
+      if (!role) {
+        res.status(404).json({ error: "role not found" });
+        return;
+      }
+      res.status(200).json({ role });
+    } catch {
+      res.status(500).json({ error: "failed to get role" });
     }
-    res.status(200).json({ role });
   };
 
   updateRole = async (req: Request, res: Response): Promise<void> => {
@@ -127,8 +135,12 @@ export class RbacController {
   };
 
   listPermissions = async (_req: Request, res: Response): Promise<void> => {
-    const permissions = await this.permissionService.listPermissions();
-    res.status(200).json({ permissions });
+    try {
+      const permissions = await this.permissionService.listPermissions();
+      res.status(200).json({ permissions });
+    } catch {
+      res.status(500).json({ error: "failed to list permissions" });
+    }
   };
 
   assignRoleToUser = async (req: Request, res: Response): Promise<void> => {
