@@ -33,7 +33,7 @@
     "vite": "^5.0.0",
     "vitest": "^1.0.0",
     "@stryker-mutator/core": "^7.0.0",
-    "@stryker-mutator/vitest-runner": "^7.0.0"
+    "@stryker-mutator/vitest-runner": "^10.3.0"
   },
   "engines": {
     "node": ">=20"
