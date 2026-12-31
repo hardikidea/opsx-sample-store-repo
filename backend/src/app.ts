@@ -1,7 +1,7 @@
-import express, { Application } from "express";
+import express, { Application, Router } from "express";
 import healthRouter from "./routes/health.js";
 
-export function createServer(): Application {
+export function createServer(authRouter?: Router): Application {
   const app = express();
 
   app.use(express.json());
@@ -11,6 +11,10 @@ export function createServer(): Application {
   });
 
   app.use("/health", healthRouter);
+
+  if (authRouter) {
+    app.use("/auth", authRouter);
+  }
 
   app.use(
     (
