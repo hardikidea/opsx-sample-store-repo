@@ -1,0 +1,71 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { RoleRepository } from "../repositories/role.repository.js";
+import { RoleService } from "../services/role.service.js";
+import { InMemoryRoleRepository } from "./in-memory-role.repository.js";
+
+describe("role service (RBAC CRUD)", () => {
+  let repo: RoleRepository;
+  let service: RoleService;
+
+  beforeEach(() => {
+    repo = new InMemoryRoleRepository();
+    service = new RoleService(repo);
+  });
+
+  it("creates a role with name and description", async () => {
+    const role = await service.createRole("admin", "Full access");
+    expect(role.id).toBeDefined();
+    expect(role.name).toBe("admin");
+    expect(role.description).toBe("Full access");
+  });
+
+  it("rejects a duplicate role name", async () => {
+    await service.createRole("admin", "Full access");
+    await expect(service.createRole("admin", "Duplicate")).rejects.toThrow(
+      "role already exists",
+    );
+  });
+
+  it("finds a role by id", async () => {
+    const created = await service.createRole("editor", "Edit content");
+    const found = await service.findRoleById(created.id);
+    expect(found).not.toBeNull();
+    expect(found?.name).toBe("editor");
+  });
+
+  it("returns null for unknown role id", async () => {
+    const found = await service.findRoleById("unknown-id");
+    expect(found).toBeNull();
+  });
+
+  it("finds a role by name", async () => {
+    await service.createRole("viewer", "Read only");
+    const found = await service.findRoleByName("viewer");
+    expect(found).not.toBeNull();
+    expect(found?.description).toBe("Read only");
+  });
+
+  it("lists all roles", async () => {
+    await service.createRole("admin", "Full access");
+    await service.createRole("user", "Standard user");
+    const roles = await service.listRoles();
+    expect(roles.length).toBe(2);
+  });
+
+  it("updates a role", async () => {
+    const created = await service.createRole("editor", "Edit content");
+    const updated = await service.updateRole(created.id, {
+      name: "super-editor",
+      description: "Extended edit",
+    });
+    expect(updated.name).toBe("super-editor");
+    expect(updated.description).toBe("Extended edit");
+  });
+
+  it("deletes a role", async () => {
+    const created = await service.createRole("temp", "Temporary");
+    await service.deleteRole(created.id);
+    const found = await service.findRoleById(created.id);
+    expect(found).toBeNull();
+  });
+});
