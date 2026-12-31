@@ -3,7 +3,7 @@
   "repo": "opsx-sample-store-repo",
   "plane": "execution",
   "store_repo": "openspec-store",
-  "store_ref": "323ae1e310352dbd9813aeb93f813a2ca36adb13a8cda054fc62ab36c240486e",
+  "store_ref": "9502683c4639b4fd4e906b42f5601e72c21e98a506cdc048f0e7c6c119486ceb",
   "store_url": "git@github.com:hardikidea/openspec-store.git",
   "artifacts_root": "artifacts/",
   "projections": [
