@@ -93,10 +93,29 @@ describe("permission service (RBAC CRUD)", () => {
     expect(updated.description).toBe("Read orders v2");
   });
 
+  it("throws when updating a permission to a duplicate key", async () => {
+    await service.createPermission("orders:read", "orders", "read");
+    await service.createPermission("users:write", "users", "write");
+    await expect(
+      service.updatePermission(
+        (await service.findPermissionByKey("users:write"))!.id,
+        { key: "orders:read" },
+      ),
+    ).rejects.toThrow("permission already exists");
+  });
+
   it("throws when updating an unknown permission", async () => {
     await expect(
       service.updatePermission("unknown-id", { key: "new:perm" }),
     ).rejects.toThrow("permission not found");
+  });
+
+  it("throws when updating a permission key to an existing permission", async () => {
+    const existing = await service.createPermission("orders:read", "orders", "read");
+    const other = await service.createPermission("users:write", "users", "write");
+    await expect(
+      service.updatePermission(other.id, { key: "orders:read" }),
+    ).rejects.toThrow("permission already exists");
   });
 
   it("throws when deleting an unknown permission", async () => {

@@ -71,10 +71,29 @@ describe("role service (RBAC CRUD)", () => {
     expect(updated.description).toBe("Even fuller access");
   });
 
+  it("throws when updating a role to a duplicate name", async () => {
+    await service.createRole("admin", "Full access");
+    await service.createRole("editor", "Edit content");
+    await expect(
+      service.updateRole(
+        (await service.findRoleByName("editor"))!.id,
+        { name: "admin" },
+      ),
+    ).rejects.toThrow("role already exists");
+  });
+
   it("throws when updating an unknown role", async () => {
     await expect(
       service.updateRole("unknown-id", { name: "new" }),
     ).rejects.toThrow("role not found");
+  });
+
+  it("throws when updating a role name to an existing role", async () => {
+    const editor = await service.createRole("editor", "Edit content");
+    const other = await service.createRole("other", "Other");
+    await expect(
+      service.updateRole(other.id, { name: editor.name }),
+    ).rejects.toThrow("role already exists");
   });
 
   it("throws when deleting an unknown role", async () => {
