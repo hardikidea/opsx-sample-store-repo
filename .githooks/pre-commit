@@ -12,7 +12,7 @@
 #
 set -euo pipefail
 
-APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP_ROOT="$(git rev-parse --show-toplevel)"
 
 PROTECTED_PATHS=(
   ".opencode/"
@@ -47,9 +47,12 @@ else
 fi
 
 # 2. Run habit-hooks check if installed.
-HABIT_HOOKS_BIN="$(command -v habit-hooks 2>/dev/null || true)"
-if [[ -z "$HABIT_HOOKS_BIN" && -x "$APP_ROOT/bin/habit-hooks" ]]; then
+# Prefer the local execution-plane copy; a global habit-hooks on PATH may be
+# a different tool (habit-sensors/habit-mapper) that rejects --config/check.
+if [[ -x "$APP_ROOT/bin/habit-hooks" ]]; then
   HABIT_HOOKS_BIN="$APP_ROOT/bin/habit-hooks"
+else
+  HABIT_HOOKS_BIN="$(command -v habit-hooks 2>/dev/null || true)"
 fi
 
 if [[ -n "$HABIT_HOOKS_BIN" ]]; then
