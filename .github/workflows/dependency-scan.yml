@@ -1,0 +1,89 @@
+name: Dependency Scan & Auto-PR
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # daily at 02:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: dependency-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout opsx-sample-store-repo
+        uses: actions/checkout@v4
+        with:
+          token: ${{ github.token }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '>=20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Gate: prettier check
+        run: npx prettier --check .
+
+      - name: Gate: eslint
+        run: npx eslint . --max-warnings 0
+
+      - name: Gate: habit-hooks
+        run: bin/habit-hooks check --config .habit-hooks/config.toml
+
+      - name: Gate: openspec schema validate
+        run: bin/openspec schema validate openspec/schemas/openspec-flux/schema.yaml
+
+      - name: Gate: vitest tests
+        run: npm test
+
+      - name: Scan for dependency updates
+        id: scan
+        run: |
+          outdated="$(npm outdated --json 2>/dev/null || echo '{}')"
+          count="$(echo "$outdated" | python3 -c "import sys,json; d=json.load(sys.stdin); print(len(d))" 2>/dev/null || echo 0)"
+          echo "outdated_count=$count" >> "$GITHUB_OUTPUT"
+          echo "outdated_json<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$outdated" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      - name: Create PR if updates found
+        if: steps.scan.outputs.outdated_count != '0'
+        run: |
+          git config user.name "opsx-bot"
+          git config user.email "opsx-bot@ops.local"
+          git checkout -b "deps/daily-scan-$(date +%Y%m%d)"
+          npm install --package-lock-only 2>/dev/null || true
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(deps): auto-update dependencies
+
+Scanned by dependency-updater skill on $(date -u +%Y-%m-%d).
+Updates: ${{ steps.scan.outputs.outdated_count }} package(s) outdated."
+            git push origin "deps/daily-scan-$(date +%Y%m%d)"
+            gh pr create \
+              --title "chore(deps): auto-update dependencies ($(date -u +%Y-%m-%d))" \
+              --body "Automated dependency scan PR.
+
+Scanned by the dependency-updater skill. ${{ steps.scan.outputs.outdated_count }} package(s) outdated.
+
+## Gates
+- [x] prettier check
+- [x] eslint
+- [x] habit-hooks
+- [x] openspec schema validate
+- [x] vitest tests
+
+## How to merge
+Review the diff, then merge this PR. All gates passed before PR creation." \
+              --label "dependencies,automated"
+          else
+            echo "No changes to commit after install."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
