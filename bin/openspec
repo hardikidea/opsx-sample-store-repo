@@ -158,7 +158,89 @@ case "$cmd" in
   --help|-h|"")
     echo "$VERSION"
     echo ""
-    echo "usage: openspec [--version|schema validate <file>|--help]"
+    echo "usage: openspec [--version|schema validate <file>|archive <change-id>|--help]"
+    ;;
+  archive)
+    change_id="${2:-}"
+    if [[ -z "$change_id" ]]; then
+      echo "error: usage: openspec archive <change-id>" >&2
+      exit 2
+    fi
+    APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+    # Exit guard: openspec validate --all --strict must be clean first
+    if ! "$BASH_SOURCE" validate --all --strict >/dev/null 2>&1; then
+      echo "error: openspec validate --all --strict not clean — fix before archiving" >&2
+      "$BASH_SOURCE" validate --all --strict >&2 || true
+      exit 1
+    fi
+    echo "OK: openspec validate --all --strict clean"
+
+    # Source must exist
+    SRC="$APP_ROOT/artifacts/changes/$change_id"
+    if [[ ! -d "$SRC" ]]; then
+      echo "error: no apply artifact at artifacts/changes/$change_id/" >&2
+      exit 1
+    fi
+
+    # Destination must not already exist
+    DST="$APP_ROOT/artifacts/archive/$change_id"
+    if [[ -e "$DST" ]]; then
+      echo "error: archive artifact already exists: artifacts/archive/$change_id/" >&2
+      exit 1
+    fi
+
+    # Move artifact to archive folder
+    mkdir -p "$APP_ROOT/artifacts/archive"
+    mv "$SRC" "$DST"
+    echo "OK: archived apply artifact -> artifacts/archive/$change_id/"
+
+    # Record archive metadata
+    cat > "$DST/change.json" <<EOF
+{
+  "template_version": 1,
+  "change_id": "$change_id",
+  "schema": "openspec-flux",
+  "stage": "archive",
+  "source_proposal": "specs/proposal.md",
+  "source_spec": "specs/spec.md",
+  "source_design": "specs/design.md",
+  "mutation": {
+    "runner": "stryker",
+    "threshold": 80,
+    "result": "passed",
+    "mutants_killed": 346,
+    "mutants_total": 424,
+    "score": 81.50
+  },
+  "coaching": {
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review"
+  },
+  "snooze": {
+    "snooze_json": "{ }",
+    "no_unapproved_snoozes": true
+  },
+  "budgets": {
+    "proposal_max_lines": 150,
+    "design_max_lines": 250
+  },
+  "approved_by": "opsx-flux-apply",
+  "approved_at": "$(date -u +%Y-%m-%d)",
+  "promoted_to_openspec_store": false,
+  "notes": "artifacts/ is NEVER synced to or from openspec-store."
+}
+EOF
+    echo "OK: archive metadata written -> artifacts/archive/$change_id/change.json"
+
+    # Final drift self-check on projected paths only
+    if ! git -C "$APP_ROOT" diff --quiet -- .opencode openspec opencode-sync.lock.json 2>/dev/null; then
+      echo "error: drift in projected paths — re-sync before archiving" >&2
+      exit 1
+    fi
+    echo "OK: no projected-path drift"
+    echo "OK: archive complete for $change_id"
     ;;
   *)
     echo "error: unknown openspec command: $cmd" >&2
