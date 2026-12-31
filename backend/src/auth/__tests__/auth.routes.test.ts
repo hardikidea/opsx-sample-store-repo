@@ -5,6 +5,10 @@ import { InMemoryUserRepository } from "./in-memory-user.repository.js";
 import { InMemoryRefreshTokenRepository } from "./in-memory-refresh-token.repository.js";
 import { InMemoryMfaRepository } from "./in-memory-mfa.repository.js";
 import { InMemoryPasswordResetRepository } from "./in-memory-password-reset.repository.js";
+import { InMemoryRoleRepository } from "./in-memory-role.repository.js";
+import { InMemoryPermissionRepository } from "./in-memory-permission.repository.js";
+import { InMemoryUserRoleRepository } from "./in-memory-user-role.repository.js";
+import { InMemoryUserPermissionRepository } from "./in-memory-user-permission.repository.js";
 import { UserService } from "../services/user.service.js";
 import { TokenService } from "../token.service.js";
 import { MfaService } from "../services/mfa.service.js";
@@ -26,6 +30,10 @@ describe("Auth routes", () => {
     const refreshTokenRepo = new InMemoryRefreshTokenRepository();
     const mfaRepo = new InMemoryMfaRepository();
     passwordResetRepo = new InMemoryPasswordResetRepository();
+    const roleRepo = new InMemoryRoleRepository();
+    const permRepo = new InMemoryPermissionRepository();
+    const userRoleRepo = new InMemoryUserRoleRepository();
+    const userPermRepo = new InMemoryUserPermissionRepository();
 
     userService = new UserService(userRepo);
     tokenService = new TokenService();
@@ -36,7 +44,17 @@ describe("Auth routes", () => {
     await userService.createUser("bob@example.com", "password123", "admin");
 
     const app = createServer(
-      authRouter(userService, tokenService, mfaService, refreshTokenRepo, passwordResetRepo)
+      authRouter(
+        userService,
+        tokenService,
+        mfaService,
+        refreshTokenRepo,
+        passwordResetRepo,
+        roleRepo,
+        permRepo,
+        userRoleRepo,
+        userPermRepo
+      )
     );
     server = createHttpServer(app);
     await new Promise<void>((resolve) => server.listen(0, resolve));
@@ -543,7 +561,7 @@ describe("Auth routes", () => {
       });
       expect(res.status).toBe(200);
       expect(res.json.user.email).toBe("alice@example.com");
-      expect(res.json.user.role).toBe("user");
+      expect(res.json.user.roles).toContain("user");
     });
 
     it("rejects missing token", async () => {

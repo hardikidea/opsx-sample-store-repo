@@ -7,6 +7,15 @@ import { RefreshTokenRepository } from "./repositories/refresh-token.repository.
 import { PasswordResetRepository } from "./repositories/password-reset.repository.js";
 import { AuthController } from "./controllers/auth.controller.js";
 import { MfaController } from "./controllers/mfa.controller.js";
+import { RbacController } from "./controllers/rbac.controller.js";
+import { RoleService } from "./services/role.service.js";
+import { PermissionService } from "./services/permission.service.js";
+import { UserRoleService } from "./services/user-role.service.js";
+import { UserPermissionService } from "./services/user-permission.service.js";
+import { RoleRepository } from "./repositories/role.repository.js";
+import { PermissionRepository } from "./repositories/permission.repository.js";
+import { UserRoleRepository } from "./repositories/user-role.repository.js";
+import { UserPermissionRepository } from "./repositories/user-permission.repository.js";
 import { requireAuth } from "./middleware/requireAuth.js";
 import { requireMfa } from "./middleware/requireMfa.js";
 import { requireRole } from "./middleware/requireRole.js";
@@ -16,7 +25,11 @@ export function authRouter(
   tokenService: TokenService,
   mfaService: MfaService,
   refreshTokenRepo: RefreshTokenRepository,
-  passwordResetRepo: PasswordResetRepository
+  passwordResetRepo: PasswordResetRepository,
+  roleRepo: RoleRepository,
+  permRepo: PermissionRepository,
+  userRoleRepo: UserRoleRepository,
+  userPermRepo: UserPermissionRepository
 ): Router {
   const router = Router();
   const authController = new AuthController(
@@ -27,6 +40,19 @@ export function authRouter(
     passwordResetRepo
   );
   const mfaController = new MfaController(mfaService);
+  const roleService = new RoleService(roleRepo);
+  const permissionService = new PermissionService(permRepo);
+  const userRoleService = new UserRoleService(userRoleRepo, roleRepo);
+  const userPermissionService = new UserPermissionService(
+    userPermRepo,
+    permRepo
+  );
+  const rbacController = new RbacController(
+    roleService,
+    permissionService,
+    userRoleService,
+    userPermissionService
+  );
 
   router.use(express.json());
 
@@ -62,6 +88,89 @@ export function authRouter(
     (_req, res) => {
       res.status(200).json({ ok: true });
     }
+  );
+
+  // RBAC management API
+  router.post(
+    "/rbac/roles",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.createRole
+  );
+  router.get(
+    "/rbac/roles",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.listRoles
+  );
+  router.get(
+    "/rbac/roles/:id",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.getRole
+  );
+  router.patch(
+    "/rbac/roles/:id",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.updateRole
+  );
+  router.delete(
+    "/rbac/roles/:id",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.deleteRole
+  );
+
+  router.post(
+    "/rbac/permissions",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.createPermission
+  );
+  router.get(
+    "/rbac/permissions",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.listPermissions
+  );
+
+  router.post(
+    "/rbac/users/:userId/roles",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.assignRoleToUser
+  );
+  router.delete(
+    "/rbac/users/:userId/roles/:roleId",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.revokeRoleFromUser
+  );
+  router.get(
+    "/rbac/users/:userId/roles",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.getUserRoles
+  );
+
+  router.post(
+    "/rbac/users/:userId/permissions",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.grantPermissionToUser
+  );
+  router.delete(
+    "/rbac/users/:userId/permissions/:permissionId",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.revokePermissionFromUser
+  );
+  router.get(
+    "/rbac/users/:userId/permissions",
+    requireAuth(tokenService),
+    requireRole(["admin"]),
+    rbacController.getUserPermissions
   );
 
   return router;

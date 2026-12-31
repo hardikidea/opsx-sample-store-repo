@@ -267,7 +267,8 @@ export class AuthController {
       user: {
         id: user.id,
         email: user.email,
-        role: user.role,
+        roles: req.user?.roles ?? [user.role],
+        permissions: req.user?.permissions ?? [],
         mfaEnrolled,
       },
     });
