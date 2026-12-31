@@ -27,3 +27,5 @@ proposed
 ## Approval
 - Control plane PR: <link>
 - Approved by: <owner> at <date>
+
+<!-- .generated: projected from openspec-store, read-only; do not edit. -->

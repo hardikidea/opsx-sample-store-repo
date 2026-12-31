@@ -51,8 +51,9 @@ schema:
         - thinking-in-systems # stocks/flows, feedback loops, leverage points
         - codebase-design   # deep modules, seams, interfaces, deletion test
         - grill-with-docs   # if design needs ADR/glossary sharpening mid-stage
+      artifact_secondary: specs/tasks.md
       entry_guard: "approved spec.md; ui-ux-pro-max loaded (ask gate) when design targets UI/design pages"
-      exit_guard: "design.md under 250 lines; scoped mutation tests written (red)"
+      exit_guard: "design.md under 250 lines; scoped mutation tests written (red); tasks.md planned with milestones and verification steps"
     - id: apply
       artifact: artifacts/changes/<change-id>/
       budget_max_lines: null
@@ -117,3 +118,4 @@ projection:
     - .opencode/skills
     - openspec/schemas/openspec-flux
   promotion: "scripts/promote.sh -> branch/PR in openspec-store -> re-sync"
+# .generated: projected from openspec-store, read-only; do not edit.

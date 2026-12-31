@@ -79,8 +79,24 @@ Skills are loaded lazily, never up front:
 
 - Only gate the skills a stage actually needs (see `openspec/config.yaml`
   `skillsScope: project` and `opencode.jsonc` skill gates).
-- UI/design pages: `ui-ux-pro-max` is lazy-loaded only when a `design.md`
-  targets UI/design pages.
+- UI/design pages: `ui-ux-pro-max` is **mandated for the `design` stage** when a
+  `design.md` targets UI/design pages (`schema.yaml` `design.required_skills`).
+  It is lazy-loaded and `ask`-gated — never loaded up front.
+- Screen architecture: `architecture` (View / ViewModel / Model) is **mandated
+  for the `design` stage** when a `design.md` introduces a new screen, page, or
+  component. It is lazy-loaded and `ask`-gated — never loaded up front.
+- Backend structure: `domain-slices` is **mandated for the `design` stage** when
+  a `design.md` introduces or changes backend folder organization. Backend code
+  is organized by domain slice, not technology layer. It is lazy-loaded and
+  `ask`-gated — never loaded up front.
+- Frontend testing: `react-testing` is **mandated for the `apply` stage** when
+  writing or reviewing React component or hook tests (test harness, boundaries,
+  concise bodies, BDD setup, axe-core accessibility tests). It is lazy-loaded
+  and `ask`-gated — never loaded up front.
+- Agent coding standards: `agent-coding-standards` is **mandated for the
+  `apply` stage** whenever implementation code is written or changed (golden
+  principles, before-change checks, while-writing standards, done-checks). It
+  is lazy-loaded and `ask`-gated — never loaded up front.
 - Coaching/review: `habit-hooks` then a fresh `habit-hooks-review` sub-agent in
   `apply`.
 - Cross-cutting review skills (`scott-cc/*`, `superpowers/*`) are `ask`-gated.
