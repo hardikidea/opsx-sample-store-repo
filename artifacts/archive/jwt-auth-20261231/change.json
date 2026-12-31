@@ -6,7 +6,6 @@
   "source_proposal": "specs/proposal.md",
   "source_spec": "specs/spec.md",
   "source_design": "specs/design.md",
-  "design_lines": 119,
   "mutation": {
     "runner": "stryker",
     "threshold": 80,
@@ -26,12 +25,10 @@
   },
   "budgets": {
     "proposal_max_lines": 150,
-    "proposal_lines": 37,
-    "design_max_lines": 250,
-    "design_lines": 119
+    "design_max_lines": 250
   },
   "approved_by": "opsx-flux-apply",
   "approved_at": "2026-12-31",
   "promoted_to_openspec_store": false,
-  "notes": "JWT authentication apply cycle complete. Review-code fixes applied (refresh mfaVerified, password reset session revocation, confirm deleted-user 401). artifcats/ is NEVER synced to or from openspec-store. Deploy gates (Prisma migration, JWT_SECRET, FORCE_HTTPS in prod) remain for human execution."
+  "notes": "artifacts/ is NEVER synced to or from openspec-store."
 }

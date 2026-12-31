@@ -161,7 +161,7 @@ case "$cmd" in
     echo "usage: openspec [--version|schema validate <file>|archive <change-id>|--help]"
     ;;
   archive)
-    change_id="${2:-}"
+    change_id="${1:-}"
     if [[ -z "$change_id" ]]; then
       echo "error: usage: openspec archive <change-id>" >&2
       exit 2
