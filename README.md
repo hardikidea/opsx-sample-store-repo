@@ -87,6 +87,22 @@ Run in order; each command ends with a handoff — type the next explicitly.
 
 See `.opencode/commands/opsx-flux-flow.md` for full reference.
 
+## Skills (lazy, ask-gated — projected from openspec-store)
+
+Skills live under `.opencode/skills/`, `.claude/skills/`, `.codex/skills/` as
+read-only symlinks to `openspec-store/skills/`. They are lazy-loaded and
+ask-gated — never loaded up front.
+
+| Skill             | Purpose                                                                                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session-handoff` | Create/resume handoff documents so fresh agents continue work with zero ambiguity (agent context exhaustion). Trigger: session ending, context full, milestone complete, or user says "create handoff"/"resume". |
+| `naming-analyzer` | Analyze variable/function/class names and suggest better names by severity (critical/major/minor). Invoke during code review.                                                                                    |
+
+Usage: `@session-handoff` or `@naming-analyzer`. Skill quality follows
+`@.opencode/skills/scott-cc/writing-skills-excellence/SKILL.md` (name matches
+directory, description starts with "Use when...", < 500 lines, frontmatter
+valid, SKILL.md ALL CAPS).
+
 ## Hooks
 
 `.githooks/pre-commit`:
