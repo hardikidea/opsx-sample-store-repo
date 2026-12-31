@@ -1,4 +1,4 @@
-# Tasks: math module
+# Tasks: JWT authentication
 
 ## Status
 
@@ -7,25 +7,60 @@ planned
 ## Source
 
 - spec.md: specs/spec.md (approved)
-- design.md: specs/design.md (pending)
+- design.md: specs/design.md (approved)
+
+Acceptance criteria (one automated test per criterion):
+
+- [ ] AC1: login with valid credentials issues accessToken + refreshToken — Verify: vitest `auth.login.issues-tokens` passes
+- [ ] AC2: login without MFA code for MFA-enforced user returns mfaRequired — Verify: vitest `auth.login.mfa-required` passes
+- [ ] AC3: invalid credentials return HTTP 401, no tokens issued — Verify: vitest `auth.login.invalid-credentials` passes
+- [ ] AC4: valid refresh token rotates to new accessToken + refreshToken — Verify: vitest `auth.refresh.rotates-token` passes
+- [ ] AC5: reused refresh token revokes entire family, returns HTTP 401 — Verify: vitest `auth.refresh.revoked-family` passes
+- [ ] AC6: refresh token past 1 day returns HTTP 401, requires re-auth — Verify: vitest `auth.refresh.expired-token` passes
+- [ ] AC7: registration with unique email creates user with Argon2id hash — Verify: vitest `auth.register.unique-email` passes
+- [ ] AC8: duplicate email registration returns HTTP 409 — Verify: vitest `auth.register.duplicate-email` passes
+- [ ] AC9: password reset request issues single-use 15-minute token — Verify: vitest `auth.reset.request-issues-token` passes
+- [ ] AC10: expired/used reset token returns HTTP 401, password unchanged — Verify: vitest `auth.confirm.invalid-token` passes
+- [ ] AC11: MFA enroll stores secret and issues recovery codes — Verify: vitest `auth.mfa.enroll` passes
+- [ ] AC12: invalid TOTP code returns HTTP 401, lockout after 5 failures — Verify: vitest `auth.mfa.invalid-code-lockout` passes
+- [ ] AC13: requireAuth middleware rejects missing/invalid Bearer token — Verify: vitest `auth.middleware.require-auth` passes
+- [ ] AC14: requireRole middleware grants admin, denies user on admin route — Verify: vitest `auth.middleware.require-role` passes
+- [ ] AC15: requireMfa middleware blocks unverified MFA user — Verify: vitest `auth.middleware.require-mfa` passes
+- [ ] AC16: password reset revokes all existing sessions/refresh tokens — Verify: vitest `auth.reset.revokes-sessions` passes
+- [ ] AC17: app fails to start in production without FORCE_HTTPS — Verify: vitest `auth.https.production-guard` passes
 
 ## 1. Foundation & Interfaces
 
-- [ ] 1.1 Define public interfaces in `src/math.ts` (add, subtract, multiply, divide, isPositive) — Verify: `tsc --noEmit` passes
-- [ ] 1.2 Configure vitest for `src/**/*.test.ts` — Verify: `npm test` discovers tests
+- [ ] 1.1 Add Prisma models: User, RefreshToken, MfaSecret — Verify: `prisma migrate dev` creates tables
+- [ ] 1.2 Configure environment variables (JWT_SECRET, FORCE_HTTPS, ARGON2_COST) — Verify: `tsc --noEmit` passes, env validation loads
+- [ ] 1.3 Scaffold `src/auth/` directory structure (routes, controllers, services, middleware, **tests**) — Verify: `ls src/auth/` matches design file list
 
-## 2. Core Behavior & Tests
+## 2. Core Behavior & Tests (TDD red first)
 
-- [ ] 2.1 Implement `add` with red-green TDD — Verify: `math.add` tests pass
-- [ ] 2.2 Implement `subtract` with red-green TDD — Verify: `math.subtract` tests pass
-- [ ] 2.3 Implement `multiply` with red-green TDD — Verify: `math.multiply` tests pass
-- [ ] 2.4 Implement `divide` with zero-division guard — Verify: `math.divide` tests pass, throws on divide by zero
-- [ ] 2.5 Implement `isPositive` — Verify: `math.isPositive` tests pass
-- [ ] 2.6 Add edge-case and error-handling tests from `spec.md` scenarios — Verify: negative/boundary tests pass
+- [ ] 2.1 Write failing test for token service issue/verify/rotate — Verify: test fails before implementation (red)
+- [ ] 2.2 Implement token service: JWT sign/verify, refresh token hash, rotation — Verify: token service tests pass (green)
+- [ ] 2.3 Write failing test for user service register/login/password reset — Verify: test fails before implementation (red)
+- [ ] 2.4 Implement user service: Argon2id hash, validate password, reset flow — Verify: user service tests pass (green)
+- [ ] 2.5 Write failing test for MFA service enroll/verify/lockout — Verify: test fails before implementation (red)
+- [ ] 2.6 Implement MFA service: TOTP secret, verify, recovery codes, failed count — Verify: MFA service tests pass (green)
+- [ ] 2.7 Write failing test for auth controllers (register, login, refresh, reset, me) — Verify: test fails before implementation (red)
+- [ ] 2.8 Implement auth controllers with route wiring — Verify: controller tests pass (green)
+- [ ] 2.9 Write failing test for middleware: requireAuth, requireRole, requireMfa — Verify: test fails before implementation (red)
+- [ ] 2.10 Implement middleware: Bearer validation, role check, MFA flag check — Verify: middleware tests pass (green)
+- [ ] 2.11 Add edge-case and error-handling tests from spec.md scenarios — Verify: negative/boundary tests pass
 
-## 3. Verification & Documentation
+## 3. Verification & Gates
 
-- [ ] 3.1 Verify all `spec.md` scenarios against implementation — Verify: full test suite passes, `openspec validate --strict` clean
-- [ ] 3.2 Run habit-hooks check — Verify: `habit-hooks check --config .habit-hooks/config.toml` clean
-- [ ] 3.3 Run mutation testing (stryker ≥80%) — Verify: mutants killed at threshold
-- [ ] 3.4 Commit with semantic-commits prefix — Verify: `git log --oneline -1` shows `feat:` prefix
+- [ ] 3.1 Verify all spec.md acceptance criteria against implementation — Verify: full vitest suite passes
+- [ ] 3.2 Run habit-hooks check — Verify: `habit-hooks check` clean
+- [ ] 3.3 Run mutation testing (stryker ≥80%) on design.md targets — Verify: mutants killed at threshold
+- [ ] 3.4 HTTPS production guard verified — Verify: app fails to start without FORCE_HTTPS in production
+- [ ] 3.5 Commit with semantic-commits prefix — Verify: `git log --oneline -1` shows `feat(auth):` prefix
+
+## Deploy gates
+
+- Prisma migration applied before deploy
+- JWT_SECRET set in production env
+- FORCE_HTTPS set in production env
+- All acceptance criteria tests green
+- Mutation testing ≥80%
