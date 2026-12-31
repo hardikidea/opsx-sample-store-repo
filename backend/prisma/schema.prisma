@@ -1,0 +1,70 @@
+// RBAC data model — role and permission model
+// Provider: mysql (production via docker-compose). DATABASE_URL from .env.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String        @id @default(uuid())
+  email             String        @unique
+  passwordHash      String
+  role              String        @default("user")
+  mfaEnrolled       Boolean       @default(false)
+  userRoles         UserRole[]
+  directPermissions UserPermission[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+model Role {
+  id             String          @id @default(uuid())
+  name           String          @unique
+  description    String?
+  permissions    RolePermission[]
+  userRoles      UserRole[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model Permission {
+  id              String          @id @default(uuid())
+  key             String          @unique
+  resource        String
+  action          String
+  scope           String?
+  description     String?
+  rolePermissions RolePermission[]
+  userPermissions UserPermission[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model RolePermission {
+  role        Role     @relation(fields: [roleId], references: [id])
+  roleId      String
+  permission  Permission @relation(fields: [permissionId], references: [id])
+  permissionId String
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+  role   Role   @relation(fields: [roleId], references: [id])
+  roleId String
+  @@id([userId, roleId])
+}
+
+model UserPermission {
+  user        User   @relation(fields: [userId], references: [id])
+  userId      String
+  permission  Permission @relation(fields: [permissionId], references: [id])
+  permissionId String
+  @@id([userId, permissionId])
+}

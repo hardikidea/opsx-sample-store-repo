@@ -17,6 +17,7 @@
     "mutation": "stryker run"
   },
   "dependencies": {
+    "@prisma/client": "^5.22.0",
     "@types/jsonwebtoken": "^9.0.10",
     "argon2": "^0.45.3",
     "express": "^5.3.0",
@@ -33,6 +34,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9.39.5",
     "globals": "^17.15.1",
+    "prisma": "^5.22.0",
     "stryker-html-reporter": "^0.18.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.18",
