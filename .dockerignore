@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+*.log
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+test-results
+playwright-report

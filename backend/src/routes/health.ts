@@ -1,6 +1,6 @@
 import { Router } from "express";
 import type { Request, Response } from "express";
-import { Clock } from "../infrastructure/clock";
+import { Clock } from "../infrastructure/clock.js";
 
 const router = Router();
 

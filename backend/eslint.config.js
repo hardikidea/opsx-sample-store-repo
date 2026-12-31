@@ -13,7 +13,6 @@ export default tseslint.config(
       globals: { ...globals.node },
       parserOptions: {
         projectService: {
-          allowDefaultProject: ["src/__tests__/*.ts"],
         },
         tsconfigRootDir: import.meta.dirname,
       },

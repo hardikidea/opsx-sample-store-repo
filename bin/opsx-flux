@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMPOSE_FILE="docker-compose.yml"
+PROFILE=""
+HOST_IP="127.0.0.1"
+
+usage() {
+  echo "Usage: opsx-flux {up|down|restart|logs|status} [--profile e2e]"
+  exit 1
+}
+
+load_env() {
+  if [[ -f .env ]]; then
+    # shellcheck disable=SC1091
+    set -a; . ./.env; set +a
+    HOST_IP="${HOST_IP:-127.0.0.1}"
+  fi
+}
+
+parse_args() {
+  COMMAND="${1:-}"
+  shift || true
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --profile) PROFILE="$2"; shift 2 ;;
+      *) echo "Unknown arg: $1"; usage ;;
+    esac
+  done
+}
+
+run_preflight() {
+  echo ">> Pre-flight: sync + doctor + gate"
+  ./scripts/docker-sync.sh
+  ./scripts/docker-doctor.sh
+  ./scripts/docker-gate.sh
+}
+
+compose_cmd() {
+  local args=(-f "$COMPOSE_FILE")
+  if [[ -n "$PROFILE" ]]; then
+    args+=(--profile "$PROFILE")
+  fi
+  docker compose "${args[@]}" "$@"
+}
+
+print_endpoints() {
+  echo ""
+  echo "========================================"
+  echo "  Service Endpoints"
+  echo "========================================"
+  echo "Host IP: ${HOST_IP}"
+  echo ""
+
+  echo "--- Containers ---"
+  docker compose -f "$COMPOSE_FILE" \
+    ps --format "table {{.Name}}\t{{.Service}}\t{{.State}}\t{{.Ports}}"
+
+  echo ""
+  echo "--- Container IPs (docker network) ---"
+  for name in opsx-mysql opsx-redis opsx-backend opsx-frontend opsx-e2e; do
+    if docker inspect "$name" >/dev/null 2>&1; then
+      ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name")
+      echo "  $name  ->  $ip"
+    fi
+  done
+
+  echo ""
+  echo "--- Access URLs (host / same network) ---"
+  echo "  Frontend:  http://${HOST_IP}:${FRONTEND_PORT:-5173}"
+  echo "  Backend:   http://${HOST_IP}:${BACKEND_PORT:-3000}"
+  echo "  MySQL:     ${HOST_IP}:${MYSQL_PORT:-3306}"
+  echo "  Redis:     ${HOST_IP}:${REDIS_PORT:-6379}"
+  echo ""
+  echo "  Open Frontend URL from any phone on the same WiFi to validate on mobile."
+  echo "========================================"
+}
+
+parse_args "$@"
+
+case "$COMMAND" in
+  up)
+    load_env
+    run_preflight
+    compose_cmd up -d --build
+    print_endpoints
+    ;;
+  down)
+    load_env
+    compose_cmd down
+    ;;
+  restart)
+    load_env
+    run_preflight
+    compose_cmd down
+    compose_cmd up -d --build
+    print_endpoints
+    ;;
+  logs)
+    load_env
+    compose_cmd logs -f
+    ;;
+  status)
+    load_env
+    compose_cmd ps
+    print_endpoints
+    ;;
+  *)
+    usage
+    ;;
+esac

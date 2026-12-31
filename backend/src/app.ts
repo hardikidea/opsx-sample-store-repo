@@ -1,5 +1,5 @@
 import express, { Application } from "express";
-import healthRouter from "./routes/health";
+import healthRouter from "./routes/health.js";
 
 export function createServer(): Application {
   const app = express();

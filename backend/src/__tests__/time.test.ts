@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import express from "express";
-import { makeTimeHandler } from "../routes/health";
-import { Clock } from "../infrastructure/clock";
+import { makeTimeHandler } from "../routes/health.js";
+import { Clock } from "../infrastructure/clock.js";
 import { createServer as createHttpServer } from "http";
 
 describe("GET /time", () => {

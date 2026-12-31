@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Clock } from "../infrastructure/clock";
+import { Clock } from "../infrastructure/clock.js";
 
 describe("Clock", () => {
   it("create() returns the real system time", () => {

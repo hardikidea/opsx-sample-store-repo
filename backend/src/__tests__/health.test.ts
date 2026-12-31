@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { createServer } from "../app";
+import { createServer } from "../app.js";
 import { createServer as createHttpServer } from "http";
 
 describe("GET /health", () => {

@@ -1,0 +1,7 @@
+FROM mcr.microsoft.com/playwright:v1.53-jammy
+WORKDIR /app
+COPY e2e/package*.json ./
+RUN npm ci
+COPY e2e ./
+RUN npx playwright install --with-deps chromium
+CMD ["npm", "run", "e2e:ci"]
