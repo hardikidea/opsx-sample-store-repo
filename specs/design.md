@@ -95,9 +95,8 @@ model MfaSecret {
 
 - Runner: stryker (backend/stryker.conf.mjs)
 - Threshold: 80% mutants killed
-- Status: RED — mutation tests written but not yet run; no implementation exists yet
+- Status: GREEN — 81.50% killed ≥ 80% threshold (commit 122907a)
 - Targets: token.service.ts issue/verify/rotate, user.service.ts validate/reset, mfa.service.ts verify, requireAuth/requireRole/requireMfa middleware
-- Mutants planned: token expiry logic, hash comparison short-circuit, role check inversion, MFA flag skip, refresh token family revocation skip
 
 ## Risks, Migration & Rollback
 
@@ -112,9 +111,9 @@ model MfaSecret {
 
 ## Coaching
 
-- habit-hooks: pending
-- habit-hooks-review: pending
+- habit-hooks: clean (commit 122907a)
+- habit-hooks-review: clean (commit 122907a)
 
 ## Links
 
-- apply: artifacts/changes/<change-id>/ (pending)
+- apply: artifacts/changes/<change-id>/ (committed)
