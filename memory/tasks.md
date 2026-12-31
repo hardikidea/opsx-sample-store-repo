@@ -10,3 +10,4 @@
 [ ] wire session-handoff into execution plane AGENTS.md + symlinks + README (done)
 [ ] commit + push opsx-sample-store-repo (done)
 [ ] revalidate drift check + hooks post-push (done)
+[ ] commit enterprise-gaps-scratchpad.md (done)

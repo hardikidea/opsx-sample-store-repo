@@ -1,4 +1,4 @@
-# Proposal: math module
+# Proposal: JWT authentication
 
 ## Status
 
@@ -6,24 +6,24 @@ proposed
 
 ## One-line summary
 
-Add a minimal math module with add, subtract, multiply, divide, and isPositive functions, tested first via TDD.
+Add JWT authentication with access tokens (8h), rotated refresh tokens (1-day max), registration, login, password reset, MFA, and RBAC to the Express backend.
 
 ## Problem
 
-The repo has no application code under `src/` that demonstrates the openspec-flux TDD flow. A small vertical slice is needed to exercise proposal -> spec -> design -> apply -> archive end to end.
+The backend has no authentication. Every route is public. Users cannot register, log in, or be authorized. A JWT-based auth layer is the first security capability.
 
 ## Proposed change
 
-Create `src/math.ts` exporting `add`, `subtract`, `multiply`, `divide`, `isPositive`. Create `src/math.test.ts` with tests written first (red) for each function. One capability, one seam, no unrelated refactors.
+Create `src/auth/` with controllers, routes, services, and middleware for: user registration, login (issue access + refresh tokens), refresh token rotation, password reset, MFA enroll/verify, and RBAC route guards. Users and tokens stored in PostgreSQL via Prisma. Passwords hashed with Argon2id. MFA via TOTP. All clients use Bearer tokens. HTTPS enforced in production.
 
 ## Scope (in / out)
 
-- In: `src/math.ts`, `src/math.test.ts`, vitest config, TS strict mode.
-- Out: backend, frontend, e2e, infrastructure, mutation testing setup.
+- In: `src/auth/` (controllers, routes, services, middleware), Prisma schema additions (User, RefreshToken, MfaSecret), vitest tests written first.
+- Out: email delivery provider (interface only), social login, session cookies, frontend UI.
 
 ## Budgets
 
-- proposal.md lines: 42 (max 150)
+- proposal.md lines: 48 (max 150)
 
 ## Acceptance criteria
 
