@@ -1,7 +1,7 @@
 export default {
-  testRunner: 'mocha',
-  ignorePatterns: ['**', '!src/**/*.js'],
-  testFiles: ['src/**/*.test.js'],
+  testRunner: 'vitest',
+  ignorePatterns: ['**', '!src/**/*.ts'],
+  testFiles: ['src/**/*.test.ts'],
   thresholds: {
     high: 80,
     low: 60,
