@@ -17,9 +17,94 @@ VERSION="openspec 0.1.0 (local, hub-and-spoke workspace)"
 cmd="${1:-}"
 shift || true
 
+subcmd="${1:-}"
+
 case "$cmd" in
   --version|-v)
     echo "$VERSION"
+    ;;
+  validate)
+    case "$subcmd" in
+      --all)
+        strict="${2:-}"
+        if [[ "$strict" != "--strict" ]]; then
+          echo "error: usage: openspec validate --all --strict" >&2
+          exit 2
+        fi
+        fail=0
+        APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+        # 1. Validate the openspec-flux schema
+        SCHEMA_FILE="$APP_ROOT/openspec/schemas/openspec-flux/schema.yaml"
+        if ! "$BASH_SOURCE" schema validate "$SCHEMA_FILE" >/dev/null 2>&1; then
+          echo "error: schema validation failed" >&2
+          fail=1
+        else
+          echo "OK: schema validates"
+        fi
+
+        # 2. snooze.json must be {}
+        SNOOZE="$APP_ROOT/.habit-hooks/snooze.json"
+        if [[ ! -f "$SNOOZE" ]]; then
+          echo "error: .habit-hooks/snooze.json missing" >&2
+          fail=1
+        else
+          snooze_content="$(tr -d '[:space:]' < "$SNOOZE")"
+          if [[ "$snooze_content" != "{}" ]]; then
+            echo "error: .habit-hooks/snooze.json must be {} on main" >&2
+            fail=1
+          else
+            echo "OK: snooze.json is {}"
+          fi
+        fi
+
+        # 3. Working tree must be clean
+        if ! git -C "$APP_ROOT" diff --quiet && ! git -C "$APP_ROOT" diff --cached --quiet; then
+          echo "error: working tree is not clean — commit before archiving" >&2
+          fail=1
+        else
+          echo "OK: working tree clean"
+        fi
+
+        # 4. Budgets: proposal.md ≤ 150 lines, design.md ≤ 250 lines
+        for spec_file in "$APP_ROOT/specs/proposal.md" "$APP_ROOT/specs/design.md"; do
+          name="$(basename "$spec_file")"
+          lines="$(wc -l < "$spec_file" | tr -d ' ')"
+          case "$name" in
+            proposal.md) max=150 ;;
+            design.md)   max=250 ;;
+            *)           max=99999 ;;
+          esac
+          if [[ "$lines" -gt "$max" ]]; then
+            echo "error: $name is $lines lines (max $max)" >&2
+            fail=1
+          else
+            echo "OK: $name is $lines lines (max $max)"
+          fi
+        done
+
+        # 5. All spec artifacts exist and are non-empty
+        for artifact in specs/proposal.md specs/spec.md specs/design.md specs/tasks.md; do
+          if [[ ! -s "$APP_ROOT/$artifact" ]]; then
+            echo "error: missing or empty artifact: $artifact" >&2
+            fail=1
+          else
+            echo "OK: artifact present: $artifact"
+          fi
+        done
+
+        if [[ "$fail" -ne 0 ]]; then
+          echo "FAIL: openspec validate --all --strict not clean" >&2
+          exit 1
+        fi
+        echo "OK: openspec validate --all --strict clean"
+        ;;
+      *)
+        echo "error: unknown openspec validate subcommand: $subcmd" >&2
+        echo "usage: openspec validate --all --strict" >&2
+        exit 2
+        ;;
+    esac
     ;;
   schema)
     sub="${1:-}"
