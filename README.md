@@ -26,8 +26,13 @@ opsx-sample-store-repo/
 ├── openspec/config.yaml          # schema, skillsScope, context, rules, apply guidance
 ├── stryker.config.json           # mutation testing (design.md targets only)
 ├── package.json                  # Node stack
+├── openspec-workflow.mmd         # Mermaid flowchart of openspec-flux schema stages
 └── README.md
 ```
+
+## openspec-flux Workflow Diagram
+
+The file `openspec-workflow.mmd` is a Mermaid flowchart that visualizes the openspec-flux schema stages (proposal → specs → design → apply → archive). Render it with any Mermaid-compatible viewer or the Mermaid CLI.
 
 ## Setup
 
