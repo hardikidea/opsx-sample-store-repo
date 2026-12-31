@@ -27,7 +27,7 @@ Acceptance criteria (one automated test per criterion):
 - [x] AC14: requireRole middleware grants admin, denies user on admin route — Verify: vitest `auth.middleware.require-role` passes — commit de8382b
 - [x] AC15: requireMfa middleware blocks unverified MFA user — Verify: vitest `auth.middleware.require-mfa` passes — commit de8382b
 - [x] AC16: password reset revokes all existing sessions/refresh tokens — Verify: vitest `auth.reset.revokes-sessions` passes — commit 402b6bf
-- [ ] AC17: app fails to start in production without FORCE_HTTPS — Verify: vitest `auth.https.production-guard` passes
+- [x] AC17: app fails to start in production without FORCE_HTTPS — Verify: vitest `auth.https.production-guard` passes — commit d87ba08
 
 ## 1. Foundation & Interfaces
 
@@ -54,7 +54,7 @@ Acceptance criteria (one automated test per criterion):
 - [x] 3.1 Verify all spec.md acceptance criteria against implementation — Verify: full vitest suite passes — commit de8382b
 - [x] 3.2 Run habit-hooks check — Verify: `habit-hooks check` clean — commit de8382b
 - [x] 3.3 Run mutation testing (stryker ≥80%) on design.md targets — Verify: mutants killed at threshold — commit de8382b
-- [ ] 3.4 HTTPS production guard verified — Verify: app fails to start without FORCE_HTTPS in production
+- [x] 3.4 HTTPS production guard verified — Verify: app fails to start without FORCE_HTTPS in production — commit d87ba08
 - [x] 3.5 Commit with semantic-commits prefix — Verify: `git log --oneline -1` shows `feat(auth):` prefix — commit de8382b
 
 ## Deploy gates
