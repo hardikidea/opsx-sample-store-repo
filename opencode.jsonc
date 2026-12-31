@@ -3,8 +3,8 @@
 // re-synced from openspec-store via scripts/sync.sh.
 
 {
-  "model": "<MODEL_PLACEHOLDER>",
-  "small_model": "<SMALL_MODEL_PLACEHOLDER>",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "small_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
 
   // Instructions: only the control-plane core rules are injected as context.
   "instructions": [".opencode/rules/core.md"],
