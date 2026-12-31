@@ -54,6 +54,11 @@ This keeps memory lightweight for the next change while preserving a record of w
 - scripts/promote.sh — copy approved specs/ or rules/ deltas to an openspec-store PR (never artifacts/).
 - .githooks/pre-commit — blocks edits to .opencode/ and openspec/schemas/ unless OPENSPEC_SYNC=1; runs habit-hooks.
 - .habit-hooks/ — config.toml + snooze.json ({} on main).
+- skills/naming-analyzer — code-review naming skill, lazy-loaded and ask-gated
+  (projected from openspec-store/skills/naming-analyzer/ to .opencode/skills/,
+  .claude/skills/, .codex/skills/). Invoke during code review to analyze
+  variable, function, class, and identifier names by severity
+  (critical/major/minor).
 - opsx-flux commands (in order; each ends with a handoff — type the next explicitly):
   /opsx-flux-explorer → /opsx-flux-propose → /opsx-flux-apply → /opsx-flux-archive.
 

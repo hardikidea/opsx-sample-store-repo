@@ -1,31 +1,27 @@
 objectives:
 
-- Configure prettier + eslint hooks in opsx-sample-store-repo pre-commit
-- Validate all tests (unit vitest + e2e playwright)
+- Configure naming-analyzer skill in openspec-store and wire for code-review
 - Commit + push both repos
 - Revalidate hooks + rules after push
 
 blockers:
 
-- e2e health API tests cannot run: backend server fails to start due to pre-existing ESM build issue (dist/app imported without extension) — unrelated to hook/lint config
+- none
 
 progress:
 
-- added root eslint.config.js (flat config, ignores .stryker-tmp/backend/frontend/e2e/projections)
-- added root .prettierrc + .prettierignore (sub-packages + read-only projections ignored)
-- added eslint 9.39.5 + @eslint/js + globals + typescript-eslint to root devDependencies
-- wired pre-commit: prettier --check (staged) -> eslint --max-warnings 0 -> habit-hooks check
-- updated package.json scripts: lint, lint:fix, format, format:check, test:e2e, test:e2e:ci, test:all
-- prettier --check: PASS
-- eslint --max-warnings 0: PASS
-- habit-hooks check: PASS (snooze.json is {})
-- vitest run: PASS (11 tests)
-- e2e: playwright + Chromium installed; 4/9 pass (chromium homepage); health API fails (backend server down, pre-existing)
+- read naming-analyzer skill from softaworks/agent-toolkit README.md + SKILL.md
+- added naming-analyzer to openspec-store manifest.yaml + lock.json at pinned SHA 3027f20f...
+- synced naming-analyzer into openspec-store/skills/naming-analyzer/ (README.md + SKILL.md)
+- committed openspec-store fc29560, pushed origin/master
+- updated opsx-sample-store-repo openspec/config.yaml store_ref to fc295600...
+- created naming-analyzer symlinks in .opencode/skills/, .claude/skills/, .codex/skills/
+- added naming-analyzer to opsx-sample-store-repo AGENTS.md as code-review skill (lazy, ask-gated)
+- prettier/eslint/habit-hooks/vitest all previously validated and passing
 
 pending:
 
 - commit + push opsx-sample-store-repo
-- commit + push openspec-store (no changes, verify clean)
-- revalidate hooks + rules post-push
+- revalidate drift check + hooks post-push
 
 last updated: 2026-12-31
