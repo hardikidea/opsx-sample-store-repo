@@ -96,6 +96,12 @@ describe("Auth routes", () => {
       expect(res.json.accessToken).toBeDefined();
       expect(res.json.refreshToken).toBeDefined();
       expect(res.json.mfaRequired).toBeUndefined();
+
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const payload = tokenService.verifyAccessToken(res.json.accessToken);
+      expect(payload.sub).toBe(alice!.id);
+      expect(payload.role).toBe("user");
+      expect(payload.mfaVerified).toBeUndefined();
     });
 
     it("rejects invalid credentials", async () => {
@@ -116,6 +122,27 @@ describe("Auth routes", () => {
       expect(res.status).toBe(401);
     });
 
+    it("issues tokens with mfaVerified when MFA code is valid", async () => {
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const result = await mfaService.enrollMfa(alice!.id);
+      const code = await mfaService.generateTotpCode(result.secret);
+
+      const res = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+        mfaCode: code,
+      });
+      expect(res.status).toBe(200);
+      expect(res.json.accessToken).toBeDefined();
+      expect(res.json.refreshToken).toBeDefined();
+      expect(res.json.mfaRequired).toBeUndefined();
+
+      const payload = tokenService.verifyAccessToken(res.json.accessToken);
+      expect(payload.sub).toBe(alice!.id);
+      expect(payload.role).toBe("user");
+      expect(payload.mfaVerified).toBe(true);
+    });
+
     it("requires MFA code for MFA-enforced user", async () => {
       const alice = await userService.findUserByEmail("alice@example.com");
       await mfaService.enrollMfa(alice!.id);
@@ -125,6 +152,19 @@ describe("Auth routes", () => {
       });
       expect(res.status).toBe(200);
       expect(res.json.mfaRequired).toBe(true);
+      expect(res.json.accessToken).toBeUndefined();
+    });
+
+    it("rejects login with an invalid MFA code", async () => {
+      const alice = await userService.findUserByEmail("alice@example.com");
+      await mfaService.enrollMfa(alice!.id);
+      const res = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+        mfaCode: "000000",
+      });
+      expect(res.status).toBe(401);
+      expect(res.json.error).toBe("invalid or expired MFA code");
       expect(res.json.accessToken).toBeUndefined();
     });
   });
@@ -164,6 +204,25 @@ describe("Auth routes", () => {
       const res = await request("POST", "/auth/refresh", {});
       expect(res.status).toBe(401);
     });
+
+    it("rejects an expired refresh token", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2024-01-01T00:00:00Z"));
+      try {
+        const login = await request("POST", "/auth/login", {
+          email: "alice@example.com",
+          password: "password123",
+        });
+        const refreshToken = login.json.refreshToken;
+        // Advance past the 1-day refresh TTL
+        vi.setSystemTime(new Date("2024-01-02T01:00:00Z"));
+        const res = await request("POST", "/auth/refresh", { refreshToken });
+        expect(res.status).toBe(401);
+        expect(res.json.error).toBe("token revoked or expired");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe("POST /auth/logout", () => {
@@ -191,6 +250,13 @@ describe("Auth routes", () => {
 
     it("returns 200 without authentication", async () => {
       const res = await request("POST", "/auth/logout");
+      expect(res.status).toBe(200);
+    });
+
+    it("returns 200 with an invalid token (idempotent logout)", async () => {
+      const res = await request("POST", "/auth/logout", undefined, {
+        Authorization: "Bearer invalid-token",
+      });
       expect(res.status).toBe(200);
     });
   });
@@ -222,30 +288,71 @@ describe("Auth routes", () => {
       expect(res.status).toBe(401);
     });
 
-    it("resets password and old password no longer works", async () => {
-      // Login with old password
-      const beforeLogin = await request("POST", "/auth/login", {
-        email: "alice@example.com",
-        password: "password123",
-      });
-      expect(beforeLogin.status).toBe(200);
+    it("resets password via confirm endpoint with valid token", async () => {
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const plainToken = "reset-token-123";
+      const tokenHash = await tokenService.hashRefreshToken(plainToken);
+      await passwordResetRepo.create(alice!.id, tokenHash, new Date(Date.now() + 15 * 60 * 1000));
 
-      // Reset password via service (simulating confirmed reset flow)
-      await userService.updatePassword("alice@example.com", "newpassword123");
-
-      // New password works
-      const afterLogin = await request("POST", "/auth/login", {
-        email: "alice@example.com",
-        password: "newpassword123",
+      const res = await request("POST", "/auth/password-reset/confirm", {
+        token: plainToken,
+        newPassword: "newpassword123",
       });
-      expect(afterLogin.status).toBe(200);
+      expect(res.status).toBe(200);
+      expect(res.json.ok).toBe(true);
 
       // Old password no longer works
-      const oldPasswordLogin = await request("POST", "/auth/login", {
+      const login = await request("POST", "/auth/login", {
         email: "alice@example.com",
         password: "password123",
       });
-      expect(oldPasswordLogin.status).toBe(401);
+      expect(login.status).toBe(401);
+    });
+
+    it("rejects expired reset token", async () => {
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const plainToken = "expired-token";
+      const tokenHash = await tokenService.hashRefreshToken(plainToken);
+      await passwordResetRepo.create(alice!.id, tokenHash, new Date(Date.now() - 1000));
+
+      const res = await request("POST", "/auth/password-reset/confirm", {
+        token: plainToken,
+        newPassword: "newpassword123",
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it("rejects confirm with missing token", async () => {
+      const res = await request("POST", "/auth/password-reset/confirm", {
+        newPassword: "newpassword123",
+      });
+      expect(res.status).toBe(401);
+    });
+  });
+
+  describe("POST /auth/register", () => {
+    it("creates a new user", async () => {
+      const res = await request("POST", "/auth/register", {
+        email: "newuser@example.com",
+        password: "secret123",
+      });
+      expect(res.status).toBe(201);
+      expect(res.json.user.email).toBe("newuser@example.com");
+      expect(res.json.user.passwordHash).toBeUndefined();
+    });
+
+    it("rejects duplicate email", async () => {
+      const res = await request("POST", "/auth/register", {
+        email: "alice@example.com",
+        password: "secret123",
+      });
+      expect(res.status).toBe(409);
+      expect(res.json.error).toBe("email already registered");
+    });
+
+    it("returns 500 when registration input is missing", async () => {
+      const res = await request("POST", "/auth/register", {});
+      expect(res.status).toBe(500);
     });
   });
 
@@ -254,12 +361,116 @@ describe("Auth routes", () => {
       const res = await request("POST", "/auth/mfa/enroll", {});
       expect(res.status).toBe(401);
     });
+
+    it("rejects re-enrollment when MFA already enrolled", async () => {
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const result = await mfaService.enrollMfa(alice!.id);
+      const code = await mfaService.generateTotpCode(result.secret);
+      const login = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+        mfaCode: code,
+      });
+      const res = await request("POST", "/auth/mfa/enroll", undefined, {
+        Authorization: `Bearer ${login.json.accessToken}`,
+      });
+      expect(res.status).toBe(409);
+    });
+
+    it("enrolls MFA for an authenticated user", async () => {
+      const login = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+      });
+      const res = await request("POST", "/auth/mfa/enroll", undefined, {
+        Authorization: `Bearer ${login.json.accessToken}`,
+      });
+      expect(res.status).toBe(200);
+      expect(res.json.secret).toBeDefined();
+      expect(res.json.recoveryCodes.length).toBe(8);
+    });
+  });
+
+  describe("POST /auth/mfa/verify", () => {
+    it("verifies a valid MFA code and returns ok", async () => {
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const result = await mfaService.enrollMfa(alice!.id);
+      const code = await mfaService.generateTotpCode(result.secret);
+
+      const login = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+        mfaCode: code,
+      });
+      expect(login.status).toBe(200);
+
+      const res = await request("POST", "/auth/mfa/verify", { code }, {
+        Authorization: `Bearer ${login.json.accessToken}`,
+      });
+      expect(res.status).toBe(200);
+      expect(res.json.ok).toBe(true);
+    });
+
+    it("rejects an invalid MFA code", async () => {
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const result = await mfaService.enrollMfa(alice!.id);
+      const validCode = await mfaService.generateTotpCode(result.secret);
+
+      // Establish an authenticated session with a valid MFA code
+      const login = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+        mfaCode: validCode,
+      });
+      expect(login.status).toBe(200);
+
+      // Verify with an invalid code
+      const res = await request("POST", "/auth/mfa/verify", { code: "000000" }, {
+        Authorization: `Bearer ${login.json.accessToken}`,
+      });
+      expect(res.status).toBe(401);
+      expect(res.json.error).toBe("invalid MFA code");
+    });
+  });
+
+  describe("POST /auth/mfa/enroll", () => {
+    it("requires authentication", async () => {
+      const res = await request("POST", "/auth/mfa/enroll", {});
+      expect(res.status).toBe(401);
+    });
+
+    it("rejects re-enrollment when MFA already enrolled", async () => {
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const result = await mfaService.enrollMfa(alice!.id);
+      const code = await mfaService.generateTotpCode(result.secret);
+      const login = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+        mfaCode: code,
+      });
+      const res = await request("POST", "/auth/mfa/enroll", undefined, {
+        Authorization: `Bearer ${login.json.accessToken}`,
+      });
+      expect(res.status).toBe(409);
+    });
   });
 
   describe("POST /auth/mfa/verify", () => {
     it("requires authentication", async () => {
       const res = await request("POST", "/auth/mfa/verify", { code: "123456" });
       expect(res.status).toBe(401);
+    });
+
+    it("returns 409 when user is not enrolled in MFA", async () => {
+      const login = await request("POST", "/auth/login", {
+        email: "alice@example.com",
+        password: "password123",
+      });
+      const res = await request("POST", "/auth/mfa/verify", { code: "123456" }, {
+        Authorization: `Bearer ${login.json.accessToken}`,
+      });
+      expect(res.status).toBe(409);
+      expect(res.json.error).toBe("MFA not enrolled");
     });
   });
 
@@ -285,6 +496,14 @@ describe("Auth routes", () => {
     it("rejects invalid token", async () => {
       const res = await request("GET", "/auth/me", undefined, {
         Authorization: "Bearer invalid-token",
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it("rejects token for a non-existent user", async () => {
+      const token = tokenService.issueAccessToken({ sub: "deleted-user", role: "user" });
+      const res = await request("GET", "/auth/me", undefined, {
+        Authorization: `Bearer ${token}`,
       });
       expect(res.status).toBe(401);
     });

@@ -115,6 +115,28 @@ describe("MfaService", () => {
     });
   });
 
+  describe("verifyMfaCode lockout expiry", () => {
+    it("resets failed count when lockout has expired and allows retry", async () => {
+      await service.enrollMfa("user-1");
+      // Force a lockout in the past so it should be treated as expired
+      await repo.update("user-1", { failedCount: 5, lockedUntil: new Date(Date.now() - 1000) });
+      const secret = (await repo.getSecret("user-1"))!;
+      const code = await service.generateTotpCode(secret);
+      const result = await service.verifyMfaCode("user-1", code);
+      expect(result.success).toBe(true);
+    });
+
+    it("returns locked: true on the 5th failed attempt", async () => {
+      await service.enrollMfa("user-1");
+      for (let i = 0; i < 4; i++) {
+        await service.verifyMfaCode("user-1", "000000");
+      }
+      const fifth = await service.verifyMfaCode("user-1", "000000");
+      expect(fifth.success).toBe(false);
+      expect(fifth.locked).toBe(true);
+    });
+  });
+
   describe("verifyRecoveryCode", () => {
     it("returns true for a valid recovery code and consumes it", async () => {
       const result = await service.enrollMfa("user-1");

@@ -15,11 +15,19 @@ export class MfaController {
       return;
     }
 
-    const result = await this.mfaService.enrollMfa(req.user.sub);
-    res.status(200).json({
-      secret: result.secret,
-      recoveryCodes: result.recoveryCodes,
-    });
+    try {
+      const result = await this.mfaService.enrollMfa(req.user.sub);
+      res.status(200).json({
+        secret: result.secret,
+        recoveryCodes: result.recoveryCodes,
+      });
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "MFA already enrolled") {
+        res.status(409).json({ error: "MFA already enrolled" });
+        return;
+      }
+      res.status(500).json({ error: "enrollment failed" });
+    }
   };
 
   verify = async (req: Request, res: Response): Promise<void> => {
@@ -31,11 +39,19 @@ export class MfaController {
       return;
     }
 
-    const result = await this.mfaService.verifyMfaCode(authReq.user.sub, code);
-    if (result.success) {
-      res.status(200).json({ ok: true });
-    } else {
-      res.status(401).json({ error: "invalid MFA code" });
+    try {
+      const result = await this.mfaService.verifyMfaCode(authReq.user.sub, code);
+      if (result.success) {
+        res.status(200).json({ ok: true });
+      } else {
+        res.status(401).json({ error: "invalid MFA code" });
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "MFA not enrolled") {
+        res.status(409).json({ error: "MFA not enrolled" });
+        return;
+      }
+      res.status(500).json({ error: "verification failed" });
     }
   };
 }
