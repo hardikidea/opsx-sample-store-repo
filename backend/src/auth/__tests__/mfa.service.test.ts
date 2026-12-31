@@ -135,6 +135,33 @@ describe("MfaService", () => {
       expect(fifth.success).toBe(false);
       expect(fifth.locked).toBe(true);
     });
+
+    it("tracks failedCount exactly: 4 failures not locked, 5th locks", async () => {
+      await service.enrollMfa("user-1");
+      for (let i = 0; i < 4; i++) {
+        const r = await service.verifyMfaCode("user-1", "000000");
+        expect(r.success).toBe(false);
+        expect(r.locked).toBe(false);
+      }
+      const record = await repo.findByUserId("user-1");
+      expect(record!.failedCount).toBe(4);
+
+      const fifth = await service.verifyMfaCode("user-1", "000000");
+      expect(fifth.success).toBe(false);
+      expect(fifth.locked).toBe(true);
+      const after = await repo.findByUserId("user-1");
+      expect(after!.failedCount).toBe(5);
+    });
+
+    it("resets failedCount to 1 after lockout expires then one more failure", async () => {
+      await service.enrollMfa("user-1");
+      await repo.update("user-1", { failedCount: 5, lockedUntil: new Date(Date.now() - 1000) });
+      const result = await service.verifyMfaCode("user-1", "000000");
+      expect(result.success).toBe(false);
+      expect(result.locked).toBe(false);
+      const record = await repo.findByUserId("user-1");
+      expect(record!.failedCount).toBe(1);
+    });
   });
 
   describe("verifyRecoveryCode", () => {

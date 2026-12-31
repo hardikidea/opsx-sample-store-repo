@@ -88,6 +88,15 @@ describe("auth middleware", () => {
       expect(req.user.sub).toBe("user-1");
       expect(req.user.role).toBe("user");
     });
+
+    it("does not set mfaVerified when the token lacks it", () => {
+      const req: any = { headers: { authorization: `Bearer ${validToken}` }, user: undefined };
+      const res = fakeRes();
+      const next = fakeNext();
+      requireAuth(tokenService)(req, res, next);
+      expect(next.called).toBe(true);
+      expect(req.user.mfaVerified).toBeUndefined();
+    });
   });
 
   describe("requireRole", () => {
