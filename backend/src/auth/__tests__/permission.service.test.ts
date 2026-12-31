@@ -83,4 +83,25 @@ describe("permission service (RBAC CRUD)", () => {
     const found = await service.findPermissionById(created.id);
     expect(found).toBeNull();
   });
+
+  it("updates only description when key is unchanged", async () => {
+    const created = await service.createPermission("orders:read", "orders", "read");
+    const updated = await service.updatePermission(created.id, {
+      description: "Read orders v2",
+    });
+    expect(updated.key).toBe("orders:read");
+    expect(updated.description).toBe("Read orders v2");
+  });
+
+  it("throws when updating an unknown permission", async () => {
+    await expect(
+      service.updatePermission("unknown-id", { key: "new:perm" }),
+    ).rejects.toThrow("permission not found");
+  });
+
+  it("throws when deleting an unknown permission", async () => {
+    await expect(service.deletePermission("unknown-id")).rejects.toThrow(
+      "permission not found",
+    );
+  });
 });

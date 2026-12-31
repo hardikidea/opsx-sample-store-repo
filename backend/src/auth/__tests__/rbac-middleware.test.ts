@@ -157,6 +157,14 @@ describe("rbac middleware guards", () => {
       expect(res.statusCode).toBe(403);
       expect(next.called).toBe(false);
     });
+
+    it("calls next when allowedPermissions is empty", () => {
+      const req: any = { user: editorUser };
+      const res = fakeRes();
+      const next = fakeNext();
+      requirePermissions([])(req, res, next);
+      expect(next.called).toBe(true);
+    });
   });
 
   describe("requireAnyPermission (any-of)", () => {
@@ -173,6 +181,15 @@ describe("rbac middleware guards", () => {
       const res = fakeRes();
       const next = fakeNext();
       requireAnyPermission(["orders:write", "admin:*"])(req, res, next);
+      expect(res.statusCode).toBe(403);
+      expect(next.called).toBe(false);
+    });
+
+    it("returns 403 when allowedPermissions is empty", () => {
+      const req: any = { user: editorUser };
+      const res = fakeRes();
+      const next = fakeNext();
+      requireAnyPermission([])(req, res, next);
       expect(res.statusCode).toBe(403);
       expect(next.called).toBe(false);
     });
@@ -193,6 +210,16 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requireRole(["admin"])(req, res, next);
       expect(res.statusCode).toBe(403);
+      expect(res.body.error).toBe("forbidden");
+      expect(next.called).toBe(false);
+    });
+
+    it("returns 403 when allowedRoles is empty", () => {
+      const req: any = { user: { sub: "user-1", roles: ["admin"], permissions: [] } };
+      const res = fakeRes();
+      const next = fakeNext();
+      requireRole([])(req, res, next);
+      expect(res.statusCode).toBe(403);
       expect(next.called).toBe(false);
     });
   });
@@ -211,6 +238,15 @@ describe("rbac middleware guards", () => {
       const res = fakeRes();
       const next = fakeNext();
       requireAnyRole(["admin", "editor"])(req, res, next);
+      expect(res.statusCode).toBe(403);
+      expect(next.called).toBe(false);
+    });
+
+    it("returns 403 when allowedRoles is empty", () => {
+      const req: any = { user: editorUser };
+      const res = fakeRes();
+      const next = fakeNext();
+      requireAnyRole([])(req, res, next);
       expect(res.statusCode).toBe(403);
       expect(next.called).toBe(false);
     });
@@ -234,6 +270,14 @@ describe("rbac middleware guards", () => {
       requireAllRoles(["editor", "admin"])(req, res, next);
       expect(res.statusCode).toBe(403);
       expect(next.called).toBe(false);
+    });
+
+    it("calls next when allowedRoles is empty", () => {
+      const req: any = { user: editorUser };
+      const res = fakeRes();
+      const next = fakeNext();
+      requireAllRoles([])(req, res, next);
+      expect(next.called).toBe(true);
     });
   });
 });

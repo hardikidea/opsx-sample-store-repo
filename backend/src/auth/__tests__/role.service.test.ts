@@ -62,6 +62,27 @@ describe("role service (RBAC CRUD)", () => {
     expect(updated.description).toBe("Extended edit");
   });
 
+  it("updates only description when name is unchanged", async () => {
+    const created = await service.createRole("admin", "Full access");
+    const updated = await service.updateRole(created.id, {
+      description: "Even fuller access",
+    });
+    expect(updated.name).toBe("admin");
+    expect(updated.description).toBe("Even fuller access");
+  });
+
+  it("throws when updating an unknown role", async () => {
+    await expect(
+      service.updateRole("unknown-id", { name: "new" }),
+    ).rejects.toThrow("role not found");
+  });
+
+  it("throws when deleting an unknown role", async () => {
+    await expect(service.deleteRole("unknown-id")).rejects.toThrow(
+      "role not found",
+    );
+  });
+
   it("deletes a role", async () => {
     const created = await service.createRole("temp", "Temporary");
     await service.deleteRole(created.id);
