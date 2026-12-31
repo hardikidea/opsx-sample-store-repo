@@ -54,8 +54,8 @@ ARTIFACTS_ROOT="$(jq -r '.artifacts_root' "$LOCK_FILE")"
 if [[ -z "$STORE_REF" || "$STORE_REF" == "null" ]]; then
   echo "error: store_ref is not set in $LOCK_FILE" >&2; exit 1
 fi
-# Reject floating refs (must be a full 40-char SHA).
-if ! echo "$STORE_REF" | grep -E '^[0-9a-f]{40}$' >/dev/null; then
+# Reject floating refs (must be a full SHA, 40 or 64 chars for SHA-1/SHA-256).
+if ! echo "$STORE_REF" | grep -E '^[0-9a-f]{40,64}$' >/dev/null; then
   echo "error: store_ref '$STORE_REF' is not a pinned SHA (no floating refs allowed)" >&2; exit 1
 fi
 
