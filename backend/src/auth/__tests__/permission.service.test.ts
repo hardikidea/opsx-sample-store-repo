@@ -1,0 +1,86 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { PermissionRepository } from "../repositories/permission.repository.js";
+import { PermissionService } from "../services/permission.service.js";
+import { InMemoryPermissionRepository } from "./in-memory-permission.repository.js";
+
+describe("permission service (RBAC CRUD)", () => {
+  let repo: PermissionRepository;
+  let service: PermissionService;
+
+  beforeEach(() => {
+    repo = new InMemoryPermissionRepository();
+    service = new PermissionService(repo);
+  });
+
+  it("creates a permission with key, resource, action", async () => {
+    const perm = await service.createPermission("orders:read", "orders", "read");
+    expect(perm.id).toBeDefined();
+    expect(perm.key).toBe("orders:read");
+    expect(perm.resource).toBe("orders");
+    expect(perm.action).toBe("read");
+  });
+
+  it("creates a wildcard permission", async () => {
+    const perm = await service.createPermission("admin:*", "admin", "*");
+    expect(perm.key).toBe("admin:*");
+  });
+
+  it("creates a resource-scoped permission", async () => {
+    const perm = await service.createPermission(
+      "orders:read:order-123",
+      "orders",
+      "read",
+      "order-123",
+    );
+    expect(perm.key).toBe("orders:read:order-123");
+    expect(perm.scope).toBe("order-123");
+  });
+
+  it("rejects a duplicate permission key", async () => {
+    await service.createPermission("orders:read", "orders", "read");
+    await expect(
+      service.createPermission("orders:read", "orders", "read"),
+    ).rejects.toThrow("permission already exists");
+  });
+
+  it("finds a permission by id", async () => {
+    const created = await service.createPermission("users:write", "users", "write");
+    const found = await service.findPermissionById(created.id);
+    expect(found).not.toBeNull();
+    expect(found?.key).toBe("users:write");
+  });
+
+  it("returns null for unknown permission id", async () => {
+    const found = await service.findPermissionById("unknown-id");
+    expect(found).toBeNull();
+  });
+
+  it("finds a permission by key", async () => {
+    await service.createPermission("orders:read", "orders", "read");
+    const found = await service.findPermissionByKey("orders:read");
+    expect(found).not.toBeNull();
+    expect(found?.action).toBe("read");
+  });
+
+  it("lists all permissions", async () => {
+    await service.createPermission("orders:read", "orders", "read");
+    await service.createPermission("orders:write", "orders", "write");
+    const perms = await service.listPermissions();
+    expect(perms.length).toBe(2);
+  });
+
+  it("updates a permission", async () => {
+    const created = await service.createPermission("orders:read", "orders", "read");
+    const updated = await service.updatePermission(created.id, {
+      description: "Read orders",
+    });
+    expect(updated.description).toBe("Read orders");
+  });
+
+  it("deletes a permission", async () => {
+    const created = await service.createPermission("temp", "temp", "read");
+    await service.deletePermission(created.id);
+    const found = await service.findPermissionById(created.id);
+    expect(found).toBeNull();
+  });
+});
