@@ -154,6 +154,19 @@ describe("MfaService", () => {
       const record = await repo.findByUserId("user-1");
       expect(record!.failedCount).toBe(1);
     });
+
+    it("computes lockout duration from the nulled clock, not real time", async () => {
+      await service.enrollMfa("user-1");
+      for (let i = 0; i < 5; i++) {
+        await service.verifyMfaCode("user-1", "000000");
+      }
+      const record = await repo.findByUserId("user-1");
+      expect(record!.lockedUntil).toBeDefined();
+      // Clock is pinned to 2024-01-01T00:00:00Z; lockout is 15 minutes.
+      expect(record!.lockedUntil!.getTime()).toBe(
+        new Date("2024-01-01T00:15:00Z").getTime()
+      );
+    });
   });
 
   describe("verifyRecoveryCode", () => {

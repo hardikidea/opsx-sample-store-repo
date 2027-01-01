@@ -18,6 +18,10 @@ export class Clock {
   now(): string {
     return this._now ? new this._dateClass(this._now).toISOString() : new this._dateClass().toISOString();
   }
+
+  setTime(isoString: string): void {
+    this._now = isoString;
+  }
 }
 
 class StubbedDate extends Date {

@@ -161,7 +161,7 @@ export class MfaService {
     const newFailedCount = record.failedCount + 1;
     const locked = newFailedCount >= MAX_FAILED_ATTEMPTS;
     const lockedUntil = locked
-      ? new Date(Date.now() + LOCKOUT_DURATION_MS)
+      ? new Date(new Date(this._clock.now()).getTime() + LOCKOUT_DURATION_MS)
       : null;
     await this._repo.update(userId, {
       failedCount: newFailedCount,
