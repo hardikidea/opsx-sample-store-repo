@@ -75,7 +75,7 @@ reproject() {
   local work
   work="$(mktemp -d)"
   if [[ -n "$STORE_REPO" ]]; then
-    git clone --quiet --depth 1 "$STORE_REPO" "$work/store" >/dev/null 2>&1 \
+    git clone --quiet "$STORE_REPO" "$work/store" >/dev/null 2>&1 \
       || { echo "error: could not clone $STORE_REPO" >&2; rm -rf "$work"; exit 1; }
     (cd "$work/store" && git checkout -q "$STORE_REF" 2>/dev/null) \
       || { echo "error: could not checkout $STORE_REF" >&2; rm -rf "$work"; exit 1; }
@@ -94,7 +94,7 @@ drift_self_test() {
   # Confirm projected trees match store_ref content exactly (no drift).
   local work
   work="$(mktemp -d)"
-  git clone --quiet --depth 1 "$STORE_REPO" "$work/store" >/dev/null 2>&1 \
+  git clone --quiet "$STORE_REPO" "$work/store" >/dev/null 2>&1 \
     || { echo "error: could not clone $STORE_REPO for drift self-test" >&2; rm -rf "$work"; exit 1; }
   (cd "$work/store" && git checkout -q "$STORE_REF" 2>/dev/null) \
     || { echo "error: could not checkout $STORE_REF for drift self-test" >&2; rm -rf "$work"; exit 1; }
