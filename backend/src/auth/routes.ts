@@ -19,6 +19,18 @@ import { UserPermissionRepository } from "./repositories/user-permission.reposit
 import { requireAuth } from "./middleware/requireAuth.js";
 import { requireMfa } from "./middleware/requireMfa.js";
 import { requireRole } from "./middleware/requireRole.js";
+import { validate } from "../validation/index.js";
+import {
+  registerSchema,
+  loginSchema,
+  refreshSchema,
+  passwordResetRequestSchema,
+  passwordResetConfirmSchema,
+  uuidParamsSchema,
+  userIdParamsSchema,
+  userIdRoleIdParamsSchema,
+  userIdPermissionIdParamsSchema,
+} from "../validation/schemas.js";
 
 export function authRouter(
   userService: UserService,
@@ -56,12 +68,20 @@ export function authRouter(
 
   router.use(express.json());
 
-  router.post("/register", authController.register);
-  router.post("/login", authController.login);
-  router.post("/refresh", authController.refresh);
+  router.post("/register", validate(registerSchema), authController.register);
+  router.post("/login", validate(loginSchema), authController.login);
+  router.post("/refresh", validate(refreshSchema), authController.refresh);
   router.post("/logout", authController.logout);
-  router.post("/password-reset/request", authController.passwordResetRequest);
-  router.post("/password-reset/confirm", authController.passwordResetConfirm);
+  router.post(
+    "/password-reset/request",
+    validate(passwordResetRequestSchema),
+    authController.passwordResetRequest
+  );
+  router.post(
+    "/password-reset/confirm",
+    validate(passwordResetConfirmSchema),
+    authController.passwordResetConfirm
+  );
 
   router.post("/mfa/enroll", requireAuth(tokenService), mfaController.enroll);
   router.post(
@@ -107,18 +127,21 @@ export function authRouter(
     "/rbac/roles/:id",
     requireAuth(tokenService),
     requireRole(["admin"]),
+    validate(uuidParamsSchema),
     rbacController.getRole
   );
   router.patch(
     "/rbac/roles/:id",
     requireAuth(tokenService),
     requireRole(["admin"]),
+    validate(uuidParamsSchema),
     rbacController.updateRole
   );
   router.delete(
     "/rbac/roles/:id",
     requireAuth(tokenService),
     requireRole(["admin"]),
+    validate(uuidParamsSchema),
     rbacController.deleteRole
   );
 
@@ -139,18 +162,21 @@ export function authRouter(
     "/rbac/users/:userId/roles",
     requireAuth(tokenService),
     requireRole(["admin"]),
+    validate(userIdParamsSchema),
     rbacController.assignRoleToUser
   );
   router.delete(
     "/rbac/users/:userId/roles/:roleId",
     requireAuth(tokenService),
     requireRole(["admin"]),
+    validate(userIdRoleIdParamsSchema),
     rbacController.revokeRoleFromUser
   );
   router.get(
     "/rbac/users/:userId/roles",
     requireAuth(tokenService),
     requireRole(["admin"]),
+    validate(userIdParamsSchema),
     rbacController.getUserRoles
   );
 
@@ -158,18 +184,21 @@ export function authRouter(
     "/rbac/users/:userId/permissions",
     requireAuth(tokenService),
     requireRole(["admin"]),
+    validate(userIdParamsSchema),
     rbacController.grantPermissionToUser
   );
   router.delete(
     "/rbac/users/:userId/permissions/:permissionId",
     requireAuth(tokenService),
     requireRole(["admin"]),
+    validate(userIdPermissionIdParamsSchema),
     rbacController.revokePermissionFromUser
   );
   router.get(
     "/rbac/users/:userId/permissions",
     requireAuth(tokenService),
     requireRole(["admin"]),
+    validate(userIdParamsSchema),
     rbacController.getUserPermissions
   );
 

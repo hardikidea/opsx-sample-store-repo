@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
 import { validate } from "../validation/index.js";
-import { registerSchema, loginSchema } from "../validation/schemas.js";
+import {
+  registerSchema,
+  loginSchema,
+  userIdPermissionIdParamsSchema,
+} from "../validation/schemas.js";
 
 function fakeRes() {
   let statusCode = 200;
@@ -168,6 +172,31 @@ describe("validate middleware", () => {
   it("accepts a valid login via loginSchema", () => {
     const mw = validate(loginSchema);
     const req = fakeReq({ email: "alice@example.com", password: "password123" });
+    const res = fakeRes();
+    const next = fakeNext();
+    mw(req, res, next);
+    expect(next.called).toBe(true);
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("rejects invalid userId/permissionId params via userIdPermissionIdParamsSchema", () => {
+    const mw = validate(userIdPermissionIdParamsSchema);
+    const req = fakeReq({}, {}, { userId: "not-a-uuid", permissionId: "also-not" });
+    const res = fakeRes();
+    const next = fakeNext();
+    mw(req, res, next);
+    expect(next.called).toBe(false);
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toBe("validation failed");
+  });
+
+  it("accepts valid userId/permissionId params via userIdPermissionIdParamsSchema", () => {
+    const mw = validate(userIdPermissionIdParamsSchema);
+    const req = fakeReq(
+      {},
+      {},
+      { userId: "550e8400-e29b-41d4-a716-446655440000", permissionId: "550e8400-e29b-41d4-a716-446655440001" }
+    );
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);

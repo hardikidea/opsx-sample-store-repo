@@ -344,14 +344,16 @@ describe("RBAC routes (role and permission management)", () => {
       expect(body.role.description).toBe("Extended edit");
     });
 
-    it("returns 404 for unknown role", async () => {
+    it("returns 400 validation error for unknown role", async () => {
       const res = await request(
         "PATCH",
         "/auth/rbac/roles/unknown-id",
         { name: "new" },
         { Authorization: `Bearer ${adminToken}` }
       );
-      expect(res.status).toBe(404);
+      const body = await res.json();
+      expect(res.status).toBe(400);
+      expect(body.error).toBe("validation failed");
     });
   });
 
@@ -382,14 +384,16 @@ describe("RBAC routes (role and permission management)", () => {
       expect(getRes.status).toBe(404);
     });
 
-    it("returns 404 for unknown role", async () => {
+    it("returns 400 validation error for unknown role", async () => {
       const res = await request(
         "DELETE",
         "/auth/rbac/roles/unknown-id",
         undefined,
         { Authorization: `Bearer ${adminToken}` }
       );
-      expect(res.status).toBe(404);
+      const body = await res.json();
+      expect(res.status).toBe(400);
+      expect(body.error).toBe("validation failed");
     });
   });
 
@@ -414,14 +418,16 @@ describe("RBAC routes (role and permission management)", () => {
       expect(body.role.name).toBe("viewer");
     });
 
-    it("returns 404 for unknown role", async () => {
+    it("returns 400 validation error for unknown role", async () => {
       const res = await request(
         "GET",
         "/auth/rbac/roles/unknown-id",
         undefined,
         { Authorization: `Bearer ${adminToken}` }
       );
-      expect(res.status).toBe(404);
+      const body = await res.json();
+      expect(res.status).toBe(400);
+      expect(body.error).toBe("validation failed");
     });
   });
 

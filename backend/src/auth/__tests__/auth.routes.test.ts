@@ -213,9 +213,10 @@ describe("Auth routes", () => {
       expect(res.json.error).toBe("token revoked or expired");
     });
 
-    it("rejects missing refresh token", async () => {
+    it("rejects missing refresh token with 400 validation error", async () => {
       const res = await request("POST", "/auth/refresh", {});
-      expect(res.status).toBe(401);
+      expect(res.status).toBe(400);
+      expect(res.json.error).toBe("validation failed");
     });
 
     it("rejects an expired refresh token", async () => {
@@ -391,11 +392,12 @@ describe("Auth routes", () => {
       expect(res.status).toBe(401);
     });
 
-    it("rejects confirm with missing token", async () => {
+    it("rejects confirm with missing token via 400 validation error", async () => {
       const res = await request("POST", "/auth/password-reset/confirm", {
         newPassword: "newpassword123",
       });
-      expect(res.status).toBe(401);
+      expect(res.status).toBe(400);
+      expect(res.json.error).toBe("validation failed");
     });
   });
 
@@ -419,9 +421,10 @@ describe("Auth routes", () => {
       expect(res.json.error).toBe("email already registered");
     });
 
-    it("returns 500 when registration input is missing", async () => {
+    it("returns 400 validation error when registration input is missing", async () => {
       const res = await request("POST", "/auth/register", {});
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(400);
+      expect(res.json.error).toBe("validation failed");
     });
   });
 
