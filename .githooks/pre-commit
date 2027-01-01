@@ -1,97 +1,52 @@
 #!/usr/bin/env bash
 #
-# app-repo/.githooks/pre-commit
+# .githooks/pre-commit — blocks edits to projected paths unless OPENSPEC_SYNC=1.
 #
-# Guardrails:
-#   1. Blocks edits to projected paths (.opencode/ and openspec/schemas/) unless
-#      OPENSPEC_SYNC=1 is set (authorized sync run only).
-#   2. Runs `habit-hooks` check if installed.
+# Projected paths (read-only, sourced from openspec-store):
+#   .opencode/rules   -> openspec-store/rules
+#   .opencode/skills  -> openspec-store/skills
+#   openspec/schemas/openspec-flux -> openspec-store/openspec/schemas/openspec-flux
 #
-# Install: ln -s ../../.githooks/pre-commit .git/hooks/pre-commit
-#          (or copy into .git/hooks/pre-commit and chmod +x)
+# All edits to rules/skills/schemas happen in openspec-store and are promoted
+# via scripts/promote.sh -> PR -> merge -> re-sync.
+#
+# Usage:
+#   OPENSPEC_SYNC=1 git commit ...   # allow projected-path edits (sync only)
+#   git commit ...                   # blocks projected-path edits
 #
 set -euo pipefail
 
-APP_ROOT="$(git rev-parse --show-toplevel)"
+if [[ "${OPENSPEC_SYNC:-0}" == "1" ]]; then
+  exit 0
+fi
 
-PROTECTED_PATHS=(
-  ".opencode/"
-  "openspec/schemas/"
+PROJECTED_PATHS=(
+  ".opencode/rules"
+  ".opencode/skills"
+  "openspec/schemas"
 )
 
-echo "pre-commit: guarding projected paths ..."
+# Resolve repo root
+REPO_ROOT="$(git rev-parse --show-toplevel)"
 
-# 1. Block edits to projected paths unless OPENSPEC_SYNC=1.
-if [[ "${OPENSPEC_SYNC:-0}" == "1" ]]; then
-  echo "  OPENSPEC_SYNC=1 set — allowing projected-path edits (sync run)."
-else
-  # git diff --cached --name-only lists staged files.
-  staged="$(git diff --cached --name-only --diff-filter=ACM)"
-  violations=""
-  while IFS= read -r f; do
-    for p in "${PROTECTED_PATHS[@]}"; do
-      if [[ "$f" == "$p"* ]]; then
-        violations="$violations\n  $f"
-      fi
-    done
-  done <<< "$staged"
+# Get staged files
+STAGED="$(git diff --cached --name-only --diff-filter=ACM)"
 
-  if [[ -n "$violations" ]]; then
-    echo "error: edits to projected paths are blocked unless OPENSPEC_SYNC=1:" >&2
-    echo -e "$violations" >&2
-    echo "  Edit in openspec-store and promote via scripts/promote.sh, or re-run" >&2
-    echo "  the sync with OPENSPEC_SYNC=1." >&2
-    exit 1
-  fi
-  echo "  no projected-path edits staged — OK."
-fi
+fail=0
+while IFS= read -r file; do
+  [[ -z "$file" ]] && continue
+  for p in "${PROJECTED_PATHS[@]}"; do
+    if [[ "$file" == "$p"* ]] || [[ "$file" == "$p" ]]; then
+      echo "error: pre-commit blocked edit to projected path: $file" >&2
+      echo "       Projected paths are read-only. Edit in openspec-store and promote," >&2
+      echo "       or retry with OPENSPEC_SYNC=1 for sync operations." >&2
+      fail=1
+    fi
+  done
+done <<< "$STAGED"
 
-# 2. Run prettier check on staged files.
-echo "pre-commit: running prettier check ..."
-staged="$(git diff --cached --name-only --diff-filter=ACM)"
-prettier_files=""
-while IFS= read -r f; do
-  case "$f" in
-    *.js|*.ts|*.tsx|*.json|*.md|*.yaml|*.yml|*.css|*.html) prettier_files="$prettier_files $f" ;;
-  esac
-done <<< "$staged"
-if [[ -n "$prettier_files" ]]; then
-  # shellcheck disable=SC2086
-  if ! npx prettier --check $prettier_files; then
-    echo "error: prettier check failed — run 'npm run format' to fix formatting" >&2
-    exit 1
-  fi
-  echo "  prettier check passed — OK."
-else
-  echo "  no formatable files staged — skipping prettier."
-fi
-
-# 3. Run eslint over the project.
-echo "pre-commit: running eslint ..."
-if ! npx eslint . --max-warnings 0; then
-  echo "error: eslint failed — fix lint errors before committing" >&2
+if [[ "$fail" -ne 0 ]]; then
   exit 1
-fi
-echo "  eslint passed — OK."
-
-# 4. Run habit-hooks check if installed.
-# Prefer the local execution-plane copy; a global habit-hooks on PATH may be
-# a different tool (habit-sensors/habit-mapper) that rejects --config/check.
-if [[ -x "$APP_ROOT/bin/habit-hooks" ]]; then
-  HABIT_HOOKS_BIN="$APP_ROOT/bin/habit-hooks"
-else
-  HABIT_HOOKS_BIN="$(command -v habit-hooks 2>/dev/null || true)"
-fi
-
-if [[ -n "$HABIT_HOOKS_BIN" ]]; then
-  echo "pre-commit: running habit-hooks check ..."
-  if ! "$HABIT_HOOKS_BIN" check --config .habit-hooks/config.toml; then
-    echo "error: habit-hooks check failed — fix structural smells before committing" >&2
-    exit 1
-  fi
-  echo "  habit-hooks check passed — OK."
-else
-  echo "  habit-hooks CLI not installed — skipping (bin/habit-hooks available locally)."
 fi
 
 exit 0

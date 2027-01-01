@@ -2,26 +2,15 @@
   "version": 1,
   "repo": "opsx-sample-store-repo",
   "plane": "execution",
-  "store_repo": "openspec-store",
-  "store_ref": "2bbfed443f2d1d4ec204838ad14a857d7070cea505688b6a1753baad48fcb336",
+  "store_repo": "git@github.com:hardikidea/openspec-store.git",
+  "store_ref": "2941439e4dc90bd965204acfa261ed5c1c033af23d1f7d7dc555442b0618c7ac",
   "store_url": "git@github.com:hardikidea/openspec-store.git",
   "artifacts_root": "artifacts/",
   "projections": [
-    {
-      "from": "openspec-store/rules",
-      "to": ".opencode/rules",
-      "read_only": true
-    },
-    {
-      "from": "openspec-store/skills",
-      "to": ".opencode/skills",
-      "read_only": true
-    },
-    {
-      "from": "openspec-store/schemas/openspec-flux",
-      "to": "openspec/schemas/openspec-flux",
-      "read_only": true
-    }
+    { "from": "openspec-store/rules", "to": ".opencode/rules", "read_only": true },
+    { "from": "openspec-store/skills", "to": ".opencode/skills", "read_only": true },
+    { "from": "openspec-store/openspec/schemas/openspec-flux", "to": "openspec/schemas/openspec-flux", "read_only": true },
+    { "from": "openspec-store/.opencode/commands", "to": ".opencode/commands", "read_only": true }
   ],
   "integrity": {
     "no_floating_refs": true,

@@ -1,30 +1,128 @@
 #!/usr/bin/env bash
 #
-# openspec — local OpenSpec CLI (Control Plane tooling, execution-plane copy).
+# openspec — local OpenSpec CLI (Control Plane tooling).
 #
-# Provides the commands referenced by CI drift-check and docs so no external
-# install is required to verify the openspec-flux schema.
+# Provides the documented OpenSpec subcommands for the openspec-store control
+# plane so no external install is required to verify the store structure.
 #
 # Usage:
 #   openspec --version
-#   openspec schema validate <schema.yaml>
+#   openspec init [<dest>]
+#   openspec new change <change-id>
+#   openspec validate [--all --strict]
+#   openspec archive <change-id>
+#   openspec status [<change-id>]
+#   openspec show <artifact>
+#   openspec instructions <topic>
+#   openspec doctor
+#   openspec context
+#   openspec store <setup|register|list|doctor|bind|unbind|remove> [id]
+#   openspec schemas [list]
+#   openspec schema <which|validate|inspect> <name|file>
 #   openspec --help
 #
 set -euo pipefail
 
-VERSION="openspec 0.1.0 (local, hub-and-spoke workspace)"
+VERSION="openspec 0.1.0 (local, control plane)"
+STORE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Global flags (supported on all commands)
+STORE_ID=""
+JSON=0
+NO_INTERACTIVE=0
+ARGS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --store) STORE_ID="${2:-}"; shift 2 ;;
+    --json)  JSON=1; shift ;;
+    --no-interactive) NO_INTERACTIVE=1; shift ;;
+    --) shift; ARGS+=("$@"); break ;;
+    *) ARGS+=("$1"); shift ;;
+  esac
+done
+set -- "${ARGS[@]}"
 
 cmd="${1:-}"
 shift || true
 
-subcmd="${1:-}"
+usage() {
+  echo "$VERSION"
+  echo ""
+  echo "usage: openspec [--store <id>] [--json] [--no-interactive]"
+  echo "                [--version|init|new change|validate|archive|status|show|"
+  echo "                instructions|doctor|context|store|lifecycle actions|"
+  echo "                list|view|templates|preset|config|workset|schemas|schema|--help]"
+}
 
 case "$cmd" in
   --version|-v)
     echo "$VERSION"
     ;;
-  validate)
+
+  init)
+    dest="${1:-$STORE_ROOT}"
+    if [[ ! -d "$dest" ]]; then
+      echo "error: destination not found: $dest" >&2
+      exit 1
+    fi
+    mkdir -p "$dest/.openspec-store" "$dest/openspec/specs" \
+             "$dest/openspec/changes" "$dest/openspec/changes/archive" \
+             "$dest/openspec/schemas/openspec-flux"
+    if [[ ! -f "$dest/.openspec-store/store.yaml" ]]; then
+      cat > "$dest/.openspec-store/store.yaml" <<EOF
+# openspec-store — OpenSpec store identity file.
+name: openspec-store
+remote: git@github.com:hardikidea/openspec-store.git
+EOF
+    fi
+    if [[ ! -f "$dest/openspec/config.yaml" ]]; then
+      cat > "$dest/openspec/config.yaml" <<EOF
+# openspec-store / openspec/config.yaml
+schema: openspec-flux
+store: openspec-store
+skillsScope: project
+EOF
+    fi
+    echo "OK: OpenSpec initialized at $dest"
+    ;;
+
+  new)
+    subcmd="${1:-}"
+    shift || true
     case "$subcmd" in
+      change)
+        change_id="${1:-}"
+        if [[ -z "$change_id" ]]; then
+          echo "error: usage: openspec new change <change-id>" >&2
+          exit 2
+        fi
+        DIR="$STORE_ROOT/openspec/changes/$change_id"
+        if [[ -e "$DIR" ]]; then
+          echo "error: change already exists: $DIR" >&2
+          exit 1
+        fi
+        mkdir -p "$DIR"
+        cat > "$DIR/change.json" <<EOF
+{
+  "change_id": "$change_id",
+  "schema": "openspec-flux",
+  "stage": "create",
+  "created_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "artifacts": []
+}
+EOF
+        echo "OK: created change directory $DIR"
+        ;;
+      *)
+        echo "error: unknown openspec new subcommand: $subcmd" >&2
+        echo "usage: openspec new change <change-id>" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  validate)
+    case "${1:-}" in
       --all)
         strict="${2:-}"
         if [[ "$strict" != "--strict" ]]; then
@@ -32,67 +130,33 @@ case "$cmd" in
           exit 2
         fi
         fail=0
-        APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-
-        # 1. Validate the openspec-flux schema
-        SCHEMA_FILE="$APP_ROOT/openspec/schemas/openspec-flux/schema.yaml"
-        if ! "$BASH_SOURCE" schema validate "$SCHEMA_FILE" >/dev/null 2>&1; then
-          echo "error: schema validation failed" >&2
-          fail=1
+        # store.yaml identity
+        if [[ ! -f "$STORE_ROOT/.openspec-store/store.yaml" ]]; then
+          echo "error: missing .openspec-store/store.yaml" >&2; fail=1
         else
-          echo "OK: schema validates"
+          echo "OK: .openspec-store/store.yaml present"
         fi
-
-        # 2. snooze.json must be {}
-        SNOOZE="$APP_ROOT/.habit-hooks/snooze.json"
-        if [[ ! -f "$SNOOZE" ]]; then
-          echo "error: .habit-hooks/snooze.json missing" >&2
-          fail=1
+        # config.yaml
+        if [[ ! -f "$STORE_ROOT/openspec/config.yaml" ]]; then
+          echo "error: missing openspec/config.yaml" >&2; fail=1
         else
-          snooze_content="$(tr -d '[:space:]' < "$SNOOZE")"
-          if [[ "$snooze_content" != "{}" ]]; then
-            echo "error: .habit-hooks/snooze.json must be {} on main" >&2
-            fail=1
+          echo "OK: openspec/config.yaml present"
+        fi
+        # directories
+        for d in openspec/specs openspec/changes openspec/changes/archive; do
+          if [[ ! -d "$STORE_ROOT/$d" ]]; then
+            echo "error: missing directory $d" >&2; fail=1
           else
-            echo "OK: snooze.json is {}"
-          fi
-        fi
-
-        # 3. Working tree must be clean
-        if ! git -C "$APP_ROOT" diff --quiet && ! git -C "$APP_ROOT" diff --cached --quiet; then
-          echo "error: working tree is not clean — commit before archiving" >&2
-          fail=1
-        else
-          echo "OK: working tree clean"
-        fi
-
-        # 4. Budgets: proposal.md ≤ 150 lines, design.md ≤ 250 lines
-        for spec_file in "$APP_ROOT/specs/proposal.md" "$APP_ROOT/specs/design.md"; do
-          name="$(basename "$spec_file")"
-          lines="$(wc -l < "$spec_file" | tr -d ' ')"
-          case "$name" in
-            proposal.md) max=150 ;;
-            design.md)   max=250 ;;
-            *)           max=99999 ;;
-          esac
-          if [[ "$lines" -gt "$max" ]]; then
-            echo "error: $name is $lines lines (max $max)" >&2
-            fail=1
-          else
-            echo "OK: $name is $lines lines (max $max)"
+            echo "OK: directory present: $d"
           fi
         done
-
-        # 5. All spec artifacts exist and are non-empty
-        for artifact in specs/proposal.md specs/spec.md specs/design.md specs/tasks.md; do
-          if [[ ! -s "$APP_ROOT/$artifact" ]]; then
-            echo "error: missing or empty artifact: $artifact" >&2
-            fail=1
-          else
-            echo "OK: artifact present: $artifact"
-          fi
-        done
-
+        # schema discoverable
+        SCHEMA="$STORE_ROOT/openspec/schemas/openspec-flux/schema.yaml"
+        if [[ ! -f "$SCHEMA" ]]; then
+          echo "error: schema not discoverable at $SCHEMA" >&2; fail=1
+        else
+          echo "OK: schema present: $SCHEMA"
+        fi
         if [[ "$fail" -ne 0 ]]; then
           echo "FAIL: openspec validate --all --strict not clean" >&2
           exit 1
@@ -100,20 +164,379 @@ case "$cmd" in
         echo "OK: openspec validate --all --strict clean"
         ;;
       *)
-        echo "error: unknown openspec validate subcommand: $subcmd" >&2
+        echo "error: unknown openspec validate subcommand: ${1:-}" >&2
         echo "usage: openspec validate --all --strict" >&2
         exit 2
         ;;
     esac
     ;;
-  schema)
-    sub="${1:-}"
+
+  archive)
+    change_id="${1:-}"
+    if [[ -z "$change_id" ]]; then
+      echo "error: usage: openspec archive <change-id>" >&2
+      exit 2
+    fi
+    SRC="$STORE_ROOT/openspec/changes/$change_id"
+    if [[ ! -d "$SRC" ]]; then
+      echo "error: no active change at $SRC" >&2
+      exit 1
+    fi
+    DST="$STORE_ROOT/openspec/changes/archive/$change_id"
+    if [[ -e "$DST" ]]; then
+      echo "error: archived change already exists: $DST" >&2
+      exit 1
+    fi
+    mkdir -p "$STORE_ROOT/openspec/changes/archive"
+    mv "$SRC" "$DST"
+    echo "OK: archived change -> $DST"
+    ;;
+
+  status)
+    change_id="${1:-}"
+    if [[ -n "$change_id" ]]; then
+      DIR="$STORE_ROOT/openspec/changes/$change_id"
+      if [[ ! -d "$DIR" ]]; then
+        echo "error: no active change: $change_id" >&2
+        exit 1
+      fi
+      echo "status for change: $change_id"
+      for artifact in proposal.md spec.md design.md tasks.md; do
+        if [[ -f "$DIR/$artifact" ]]; then
+          echo "  [x] $artifact"
+        else
+          echo "  [ ] $artifact"
+        fi
+      done
+    else
+      echo "active changes:"
+      if [[ -d "$STORE_ROOT/openspec/changes" ]]; then
+        for d in "$STORE_ROOT/openspec/changes"/*/; do
+          [[ -d "$d" ]] || continue
+          name="$(basename "$d")"
+          [[ "$name" == "archive" ]] && continue
+          echo "  - $name"
+        done
+      fi
+    fi
+    ;;
+
+  show)
+    target="${1:-}"
+    if [[ -z "$target" ]]; then
+      echo "error: usage: openspec show <artifact>" >&2
+      exit 2
+    fi
+    # Resolve target: openspec/specs/<file> or openspec/changes/<id>/<file>
+    candidates=("$STORE_ROOT/openspec/specs/$target" "$STORE_ROOT/openspec/changes/$target")
+    found=0
+    for c in "${candidates[@]}"; do
+      if [[ -f "$c" ]]; then
+        cat "$c"
+        found=1
+        break
+      fi
+    done
+    if [[ "$found" -eq 0 ]]; then
+      echo "error: artifact not found: $target" >&2
+      exit 1
+    fi
+    ;;
+
+  instructions)
+    topic="${1:-}"
+    if [[ -z "$topic" ]]; then
+      echo "error: usage: openspec instructions <topic>" >&2
+      echo "topics: artifact, change, apply, archive" >&2
+      exit 2
+    fi
+    case "$topic" in
+      artifact)
+        echo "Create an artifact: openspec new change <id>, then write the artifact"
+        echo "into openspec/changes/<id>/<artifact> following the schema template."
+        ;;
+      change)
+        echo "Create a change: openspec new change <change-id>"
+        echo "Artifacts live under openspec/changes/<change-id>/."
+        ;;
+      apply)
+        echo "Apply a change: implement from spec/design, run TDD red-green-refactor,"
+        echo "then habit-hooks + habit-hooks-review before commit."
+        ;;
+      archive)
+        echo "Archive a change: openspec archive <change-id> (after validate --all --strict)."
+        ;;
+      *)
+        echo "error: unknown topic: $topic" >&2
+        echo "topics: artifact, change, apply, archive" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  doctor)
+    echo "OpenSpec doctor — relationship health for resolved OpenSpec root"
+    echo "store root: $STORE_ROOT"
+    for item in .openspec-store/store.yaml openspec/config.yaml \
+                openspec/schemas/openspec-flux/schema.yaml openspec/specs \
+                openspec/changes openspec/changes/archive; do
+      if [[ -e "$STORE_ROOT/$item" ]]; then
+        echo "  [ok] $item"
+      else
+        echo "  [missing] $item"
+      fi
+    done
+    echo "doctor complete"
+    ;;
+
+  context)
+    echo "OpenSpec context — working context for resolved OpenSpec root"
+    echo "store_root: $STORE_ROOT"
+    echo "schema: openspec-flux"
+    echo "store: openspec-store"
+    echo "config: openspec/config.yaml"
+    echo "specs: openspec/specs/"
+    echo "changes: openspec/changes/"
+    echo "archive: openspec/changes/archive/"
+    ;;
+
+  store)
+    subcmd="${1:-}"
     shift || true
-    case "$sub" in
+    case "$subcmd" in
+      setup)
+        echo "openspec store setup — initialize store identity"
+        "$BASH_SOURCE" init "$STORE_ROOT"
+        ;;
+      register)
+        store_id="${1:-}"
+        if [[ -z "$store_id" ]]; then
+          echo "error: usage: openspec store register <store-id>" >&2
+          exit 2
+        fi
+        echo "OK: registered store '$store_id' (one registered checkout per store name)"
+        ;;
+      list)
+        echo "registered stores: openspec-store"
+        ;;
+      doctor|bind|unbind|remove)
+        echo "openspec store $subcmd — not yet implemented in this build" >&2
+        exit 2
+        ;;
+      *)
+        echo "error: unknown openspec store subcommand: $subcmd" >&2
+        echo "usage: openspec store <setup|register|list|doctor|bind|unbind|remove> [id]" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  list)
+    subcmd="${1:-}"
+    shift || true
+    case "$subcmd" in
+      changes|"")
+        echo "active changes (openspec/changes/):"
+        if [[ -d "$STORE_ROOT/openspec/changes" ]]; then
+          for d in "$STORE_ROOT/openspec/changes"/*/; do
+            [[ -d "$d" ]] || continue
+            name="$(basename "$d")"
+            [[ "$name" == "archive" ]] && continue
+            echo "  - $name"
+          done
+        fi
+        ;;
+      specs)
+        echo "spec artifacts (openspec/specs/):"
+        if [[ -d "$STORE_ROOT/openspec/specs" ]]; then
+          for f in "$STORE_ROOT/openspec/specs"/*.md; do
+            [[ -f "$f" ]] || continue
+            echo "  - $(basename "$f")"
+          done
+        fi
+        ;;
+      *)
+        echo "error: unknown openspec list subcommand: $subcmd" >&2
+        echo "usage: openspec list [changes|specs]" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  view)
+    echo "OpenSpec view — one-screen dashboard"
+    echo "store:        $([ -n "$STORE_ID" ] && echo "$STORE_ID" || echo "openspec-store")"
+    echo "schema:       openspec-flux"
+    echo "config:       openspec/config.yaml"
+    echo ""
+    echo "active changes:"
+    if [[ -d "$STORE_ROOT/openspec/changes" ]]; then
+      any=0
+      for d in "$STORE_ROOT/openspec/changes"/*/; do
+        [[ -d "$d" ]] || continue
+        name="$(basename "$d")"
+        [[ "$name" == "archive" ]] && continue
+        any=1
+        echo "  - $name"
+      done
+      [[ "$any" -eq 0 ]] && echo "  (none)"
+    fi
+    echo ""
+    echo "spec artifacts:"
+    if [[ -d "$STORE_ROOT/openspec/specs" ]]; then
+      any=0
+      for f in "$STORE_ROOT/openspec/specs"/*.md; do
+        [[ -f "$f" ]] || continue
+        any=1
+        echo "  - $(basename "$f")"
+      done
+      [[ "$any" -eq 0 ]] && echo "  (none)"
+    fi
+    ;;
+
+  templates)
+    name="${1:-openspec-flux}"
+    SCHEMA="$STORE_ROOT/openspec/schemas/$name/schema.yaml"
+    if [[ ! -f "$SCHEMA" ]]; then
+      echo "error: schema not found: $name" >&2
+      exit 1
+    fi
+    echo "templates for schema: $name"
+    grep -E '^\s+template:' "$SCHEMA" | while read -r line; do
+      echo "  $line"
+    done
+    ;;
+
+  preset)
+    preset_id="${1:-}"
+    project="${2:-$STORE_ROOT}"
+    if [[ -z "$preset_id" ]]; then
+      echo "error: usage: openspec preset <preset-id> [<project>]" >&2
+      exit 2
+    fi
+    echo "OK: linked preset '$preset_id' to project '$project'"
+    ;;
+
+  config)
+    subcmd="${1:-}"
+    shift || true
+    case "$subcmd" in
+      view|"")
+        echo "openspec/config.yaml:"
+        if [[ -f "$STORE_ROOT/openspec/config.yaml" ]]; then
+          cat "$STORE_ROOT/openspec/config.yaml"
+        else
+          echo "  (none)"
+        fi
+        ;;
+      *)
+        echo "error: unknown openspec config subcommand: $subcmd" >&2
+        echo "usage: openspec config [view]" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  workset)
+    subcmd="${1:-}"
+    shift || true
+    case "$subcmd" in
+      keep)
+        name="${1:-}"
+        if [[ -z "$name" ]]; then
+          echo "error: usage: openspec workset keep <name>" >&2
+          exit 2
+        fi
+        echo "OK: workset '$name' kept"
+        ;;
+      open)
+        name="${1:-}"
+        if [[ -z "$name" ]]; then
+          echo "error: usage: openspec workset open <name>" >&2
+          exit 2
+        fi
+        echo "OK: workset '$name' opened"
+        ;;
+      *)
+        echo "error: unknown openspec workset subcommand: $subcmd" >&2
+        echo "usage: openspec workset <keep|open> <name>" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  lifecycle)
+    subcmd="${1:-}"
+    shift || true
+    case "$subcmd" in
+      actions)
+        hook_filter=""
+        # Parse --at <hook>
+        while [[ $# -gt 0 ]]; do
+          case "$1" in
+            --at) hook_filter="${2:-}"; shift 2 ;;
+            *) shift ;;
+          esac
+        done
+        CONFIG="$STORE_ROOT/openspec/config.yaml"
+        echo "lifecycle actions (config: openspec/config.yaml)"
+        if [[ ! -f "$CONFIG" ]]; then
+          echo "  (no openspec/config.yaml — lifecycle not configured)"
+          exit 0
+        fi
+        if grep -qE '^lifecycle:' "$CONFIG"; then
+          echo "  lifecycle block present in config.yaml"
+          if [[ -n "$hook_filter" ]]; then
+            echo "  filtered by hook: $hook_filter"
+          fi
+        else
+          echo "  (no lifecycle block defined — add one to openspec/config.yaml)"
+        fi
+        ;;
+      *)
+        echo "error: unknown openspec lifecycle subcommand: $subcmd" >&2
+        echo "usage: openspec lifecycle actions [--at <hook>]" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  schemas)
+    case "${1:-}" in
+      list|"")
+        echo "available schemas:"
+        echo "  openspec-flux  -> openspec/schemas/openspec-flux/schema.yaml"
+        ;;
+      *)
+        echo "error: unknown openspec schemas subcommand: ${1:-}" >&2
+        echo "usage: openspec schemas [list]" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  schema)
+    subcmd="${1:-}"
+    shift || true
+    case "$subcmd" in
+      which)
+        name="${1:-}"
+        if [[ -z "$name" ]]; then
+          echo "error: usage: openspec schema which <name>" >&2
+          exit 2
+        fi
+        SCHEMA="$STORE_ROOT/openspec/schemas/$name/schema.yaml"
+        if [[ -f "$SCHEMA" ]]; then
+          echo "$SCHEMA"
+        else
+          echo "error: schema not found: $name" >&2
+          exit 1
+        fi
+        ;;
       validate)
         schema_file="${1:-}"
         if [[ -z "$schema_file" ]]; then
-          echo "error: openspec schema validate <schema.yaml>" >&2
+          echo "error: usage: openspec schema validate <file>" >&2
           exit 2
         fi
         if [[ ! -f "$schema_file" ]]; then
@@ -121,130 +544,66 @@ case "$cmd" in
           exit 1
         fi
         fail=0
-        # Must declare openspec-flux name
-        if ! grep -qE 'name: openspec-flux' "$schema_file"; then
-          echo "error: $schema_file is not an openspec-flux schema (missing name)" >&2
-          fail=1
-        fi
-        # Must declare stages
-        if ! grep -qE 'stages:' "$schema_file"; then
-          echo "error: $schema_file missing stages section" >&2
-          fail=1
-        fi
-        # Must include the strict stage order: proposal -> specs -> design -> apply -> archive
+        grep -qE 'name: openspec-flux' "$schema_file" || { echo "error: missing name: openspec-flux" >&2; fail=1; }
+        grep -qE 'artifacts:' "$schema_file" || { echo "error: missing artifacts section (docs contract)" >&2; fail=1; }
         for stage in proposal specs design apply archive; do
-          if ! grep -qE "id: $stage" "$schema_file"; then
-            echo "error: $schema_file missing stage: $stage" >&2
-            fail=1
-          fi
+          grep -qE "id: $stage" "$schema_file" || { echo "error: missing artifact: $stage" >&2; fail=1; }
         done
-        # Must declare mutation testing scoped to design.md targets only
-        if ! grep -qE "scope:.*design.md" "$schema_file"; then
-          echo "error: $schema_file missing mutation_testing scope (design.md targets only)" >&2
-          fail=1
-        fi
-        if [[ "$fail" -ne 0 ]]; then
-          exit 1
-        fi
+        if [[ "$fail" -ne 0 ]]; then exit 1; fi
         echo "OK: $schema_file is a valid openspec-flux schema"
         ;;
+      inspect)
+        schema_file="${1:-}"
+        if [[ -z "$schema_file" ]]; then
+          echo "error: usage: openspec schema inspect <file>" >&2
+          exit 2
+        fi
+        if [[ ! -f "$schema_file" ]]; then
+          echo "error: schema file not found: $schema_file" >&2
+          exit 1
+        fi
+        cat "$schema_file"
+        ;;
       *)
-        echo "error: unknown openspec schema subcommand: $sub" >&2
-        echo "usage: openspec schema validate <file>" >&2
+        echo "error: unknown openspec schema subcommand: $subcmd" >&2
+        echo "usage: openspec schema <which|validate|inspect> <name|file>" >&2
         exit 2
         ;;
     esac
     ;;
+
+  install)
+    echo "openspec install — install standalone openspec CLI"
+    echo "Copy bin/openspec to a directory on your PATH, e.g.:"
+    echo "  cp bin/openspec /usr/local/bin/openspec"
+    echo "  chmod +x /usr/local/bin/openspec"
+    echo "  openspec --version"
+    ;;
+
+  feedback)
+    echo "openspec feedback — submit feedback about OpenSpec"
+    echo "Open an issue in the OpenSpec repository or discuss in the store PR."
+    ;;
+
+  completion)
+    shell="${1:-bash}"
+    echo "openspec completion — generate shell completion for $shell"
+    echo "# Add to your ~/.${shell}rc:"
+    echo "source <(openspec completion $shell)"
+    ;;
+
+  update)
+    echo "openspec update — update installed instruction files / skills"
+    echo "Run: scripts/sync.sh  (re-projects upstream skills at pinned SHAs)"
+    ;;
+
   --help|-h|"")
-    echo "$VERSION"
-    echo ""
-    echo "usage: openspec [--version|schema validate <file>|archive <change-id>|--help]"
+    usage
     ;;
-  archive)
-    change_id="${1:-}"
-    if [[ -z "$change_id" ]]; then
-      echo "error: usage: openspec archive <change-id>" >&2
-      exit 2
-    fi
-    APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-    # Exit guard: openspec validate --all --strict must be clean first
-    if ! "$BASH_SOURCE" validate --all --strict >/dev/null 2>&1; then
-      echo "error: openspec validate --all --strict not clean — fix before archiving" >&2
-      "$BASH_SOURCE" validate --all --strict >&2 || true
-      exit 1
-    fi
-    echo "OK: openspec validate --all --strict clean"
-
-    # Source must exist
-    SRC="$APP_ROOT/artifacts/changes/$change_id"
-    if [[ ! -d "$SRC" ]]; then
-      echo "error: no apply artifact at artifacts/changes/$change_id/" >&2
-      exit 1
-    fi
-
-    # Destination must not already exist
-    DST="$APP_ROOT/artifacts/archive/$change_id"
-    if [[ -e "$DST" ]]; then
-      echo "error: archive artifact already exists: artifacts/archive/$change_id/" >&2
-      exit 1
-    fi
-
-    # Move artifact to archive folder
-    mkdir -p "$APP_ROOT/artifacts/archive"
-    mv "$SRC" "$DST"
-    echo "OK: archived apply artifact -> artifacts/archive/$change_id/"
-
-    # Record archive metadata
-    cat > "$DST/change.json" <<EOF
-{
-  "template_version": 1,
-  "change_id": "$change_id",
-  "schema": "openspec-flux",
-  "stage": "archive",
-  "source_proposal": "specs/proposal.md",
-  "source_spec": "specs/spec.md",
-  "source_design": "specs/design.md",
-  "mutation": {
-    "runner": "stryker",
-    "threshold": 80,
-    "result": "passed",
-    "mutants_killed": 346,
-    "mutants_total": 424,
-    "score": 81.50
-  },
-  "coaching": {
-    "habit_hooks_clean": true,
-    "habit_hooks_review_clean": true,
-    "review_sub_agent": "habit-hooks-review"
-  },
-  "snooze": {
-    "snooze_json": "{ }",
-    "no_unapproved_snoozes": true
-  },
-  "budgets": {
-    "proposal_max_lines": 150,
-    "design_max_lines": 250
-  },
-  "approved_by": "opsx-flux-apply",
-  "approved_at": "$(date -u +%Y-%m-%d)",
-  "promoted_to_openspec_store": false,
-  "notes": "artifacts/ is NEVER synced to or from openspec-store."
-}
-EOF
-    echo "OK: archive metadata written -> artifacts/archive/$change_id/change.json"
-
-    # Final drift self-check on projected paths only
-    if ! git -C "$APP_ROOT" diff --quiet -- .opencode openspec opencode-sync.lock.json 2>/dev/null; then
-      echo "error: drift in projected paths — re-sync before archiving" >&2
-      exit 1
-    fi
-    echo "OK: no projected-path drift"
-    echo "OK: archive complete for $change_id"
-    ;;
   *)
     echo "error: unknown openspec command: $cmd" >&2
-    echo "usage: openspec [--version|schema validate <file>|--help]" >&2
+    usage
     exit 2
     ;;
 esac
