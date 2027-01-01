@@ -1,9 +1,9 @@
 import { createServer } from "./app.js";
-import { ensureProductionHttps } from "./https-guard.js";
+import { HttpsGuard } from "./https-guard.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 
-ensureProductionHttps();
+HttpsGuard.create().ensure();
 
 const server = createServer();
 

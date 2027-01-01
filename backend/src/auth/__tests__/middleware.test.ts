@@ -1,21 +1,22 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { requireMfa } from "../middleware/requireMfa.js";
 import { TokenService } from "../token.service.js";
+
+const TEST_SECRET = "test-secret-key-do-not-use-in-production";
 
 describe("auth middleware", () => {
   let tokenService: TokenService;
   let validToken: string;
 
   beforeEach(() => {
-    vi.stubEnv("JWT_SECRET", "test-secret-key-do-not-use-in-production");
-    tokenService = new TokenService();
-    validToken = tokenService.issueAccessToken({ sub: "user-1", roles: ["user"], permissions: [] });
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
+    tokenService = TokenService.createNull(TEST_SECRET);
+    validToken = tokenService.issueAccessToken({
+      sub: "user-1",
+      roles: ["user"],
+      permissions: [],
+    });
   });
 
   function fakeRes() {
@@ -80,7 +81,10 @@ describe("auth middleware", () => {
     });
 
     it("calls next and populates req.user on a valid token", () => {
-      const req: any = { headers: { authorization: `Bearer ${validToken}` }, user: undefined };
+      const req: any = {
+        headers: { authorization: `Bearer ${validToken}` },
+        user: undefined,
+      };
       const res = fakeRes();
       const next = fakeNext();
       requireAuth(tokenService)(req, res, next);
@@ -90,7 +94,10 @@ describe("auth middleware", () => {
     });
 
     it("does not set mfaVerified when the token lacks it", () => {
-      const req: any = { headers: { authorization: `Bearer ${validToken}` }, user: undefined };
+      const req: any = {
+        headers: { authorization: `Bearer ${validToken}` },
+        user: undefined,
+      };
       const res = fakeRes();
       const next = fakeNext();
       requireAuth(tokenService)(req, res, next);
@@ -161,7 +168,9 @@ describe("auth middleware", () => {
     });
 
     it("returns 403 when mfaVerified is false", () => {
-      const req: any = { user: { sub: "user-1", role: "user", mfaVerified: false } };
+      const req: any = {
+        user: { sub: "user-1", role: "user", mfaVerified: false },
+      };
       const res = fakeRes();
       const next = fakeNext();
       requireMfa()(req, res, next);
@@ -171,7 +180,9 @@ describe("auth middleware", () => {
     });
 
     it("calls next when mfaVerified is true", () => {
-      const req: any = { user: { sub: "user-1", role: "user", mfaVerified: true } };
+      const req: any = {
+        user: { sub: "user-1", role: "user", mfaVerified: true },
+      };
       const res = fakeRes();
       const next = fakeNext();
       requireMfa()(req, res, next);

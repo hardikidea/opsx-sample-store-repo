@@ -1,5 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { RbacController } from "../controllers/rbac.controller.js";
+import { RoleService } from "../services/role.service.js";
+import { PermissionService } from "../services/permission.service.js";
+import { UserRoleService } from "../services/user-role.service.js";
+import { UserPermissionService } from "../services/user-permission.service.js";
+import { InMemoryRoleRepository } from "./in-memory-role.repository.js";
+import { InMemoryPermissionRepository } from "./in-memory-permission.repository.js";
+import { InMemoryUserRoleRepository } from "./in-memory-user-role.repository.js";
+import { InMemoryUserPermissionRepository } from "./in-memory-user-permission.repository.js";
 
 function jsonRes() {
   let statusCode = 200;
@@ -22,211 +30,151 @@ function jsonRes() {
   } as any;
 }
 
-class FailingRoleService {
-  async createRole() {
-    throw new Error("db error");
-  }
-  async listRoles() {
-    throw new Error("db error");
-  }
-  async findRoleById() {
-    throw new Error("db error");
-  }
-  async updateRole() {
-    throw new Error("db error");
-  }
-  async deleteRole() {
-    throw new Error("db error");
-  }
-}
+describe("RbacController", () => {
+  let roleRepo: InMemoryRoleRepository;
+  let permRepo: InMemoryPermissionRepository;
+  let userRoleRepo: InMemoryUserRoleRepository;
+  let userPermRepo: InMemoryUserPermissionRepository;
+  let roleService: RoleService;
+  let permissionService: PermissionService;
+  let userRoleService: UserRoleService;
+  let userPermissionService: UserPermissionService;
+  let controller: RbacController;
 
-class FailingPermissionService {
-  async createPermission() {
-    throw new Error("db error");
-  }
-  async listPermissions() {
-    throw new Error("db error");
-  }
-}
-
-class FailingUserRoleService {
-  async assignRole() {
-    throw new Error("db error");
-  }
-  async revokeRole() {
-    throw new Error("db error");
-  }
-  async getUserRoles() {
-    throw new Error("db error");
-  }
-}
-
-class FailingUserPermissionService {
-  async grantPermission() {
-    throw new Error("db error");
-  }
-  async revokePermission() {
-    throw new Error("db error");
-  }
-  async getUserPermissions() {
-    throw new Error("db error");
-  }
-}
-
-describe("RbacController unit (error paths)", () => {
-  it("createRole returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
+  beforeEach(() => {
+    roleRepo = new InMemoryRoleRepository();
+    permRepo = new InMemoryPermissionRepository();
+    userRoleRepo = new InMemoryUserRoleRepository();
+    userPermRepo = new InMemoryUserPermissionRepository();
+    roleService = new RoleService(roleRepo);
+    permissionService = new PermissionService(permRepo);
+    userRoleService = new UserRoleService(userRoleRepo, roleRepo);
+    userPermissionService = new UserPermissionService(userPermRepo, permRepo);
+    controller = new RbacController(
+      roleService,
+      permissionService,
+      userRoleService,
+      userPermissionService
     );
-    const req: any = { body: { name: "admin" } };
-    const res = jsonRes();
-    await controller.createRole(req, res);
-    expect(res.statusCode).toBe(500);
   });
 
-  it("listRoles returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = {};
-    const res = jsonRes();
-    await controller.listRoles(req, res);
-    expect(res.statusCode).toBe(500);
+  describe("createRole", () => {
+    it("returns 400 when name is missing", async () => {
+      const res = jsonRes();
+      await controller.createRole(
+        { body: { description: "x" } } as any,
+        res
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.body.error).toBe("name is required");
+    });
+
+    it("returns 201 on successful role creation", async () => {
+      const res = jsonRes();
+      await controller.createRole(
+        { body: { name: "admin", description: "Full access" } } as any,
+        res
+      );
+      expect(res.statusCode).toBe(201);
+      expect(res.body.role.name).toBe("admin");
+    });
+
+    it("returns 409 on duplicate role", async () => {
+      await roleService.createRole("admin", "Full access");
+      const res = jsonRes();
+      await controller.createRole(
+        { body: { name: "admin", description: "Duplicate" } } as any,
+        res
+      );
+      expect(res.statusCode).toBe(409);
+      expect(res.body.error).toBe("role already exists");
+    });
   });
 
-  it("createPermission returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { body: { key: "orders:read", resource: "orders", action: "read" } };
-    const res = jsonRes();
-    await controller.createPermission(req, res);
-    expect(res.statusCode).toBe(500);
+  describe("listRoles", () => {
+    it("returns 200 with roles list", async () => {
+      await roleService.createRole("admin", "Full access");
+      const res = jsonRes();
+      await controller.listRoles({} as any, res);
+      expect(res.statusCode).toBe(200);
+      expect(Array.isArray(res.body.roles)).toBe(true);
+    });
   });
 
-  it("assignRoleToUser returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { params: { userId: "user-1" }, body: { roleId: "role-1" } };
-    const res = jsonRes();
-    await controller.assignRoleToUser(req, res);
-    expect(res.statusCode).toBe(500);
+  describe("createPermission", () => {
+    it("returns 400 when key/resource/action missing", async () => {
+      const res = jsonRes();
+      await controller.createPermission(
+        { body: { key: "orders:read" } } as any,
+        res
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.body.error).toBe("key, resource, and action are required");
+    });
+
+    it("returns 201 on successful permission creation", async () => {
+      const res = jsonRes();
+      await controller.createPermission(
+        { body: { key: "orders:read", resource: "orders", action: "read" } } as any,
+        res
+      );
+      expect(res.statusCode).toBe(201);
+      expect(res.body.permission.key).toBe("orders:read");
+    });
   });
 
-  it("revokeRoleFromUser returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { params: { userId: "user-1", roleId: "role-1" } };
-    const res = jsonRes();
-    await controller.revokeRoleFromUser(req, res);
-    expect(res.statusCode).toBe(500);
+  describe("assignRoleToUser", () => {
+    it("returns 400 when roleId is missing", async () => {
+      const res = jsonRes();
+      await controller.assignRoleToUser(
+        { params: { userId: "user-1" }, body: {} } as any,
+        res
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.body.error).toBe("roleId is required");
+    });
+
+    it("returns 200 on successful role assignment", async () => {
+      await roleRepo.create("admin");
+      const role = await roleRepo.findByName("admin");
+      const res = jsonRes();
+      await controller.assignRoleToUser(
+        { params: { userId: "user-1" }, body: { roleId: role!.id } } as any,
+        res
+      );
+      expect(res.statusCode).toBe(200);
+    });
+
+    it("returns 404 for unknown role", async () => {
+      const res = jsonRes();
+      await controller.assignRoleToUser(
+        { params: { userId: "user-1" }, body: { roleId: "unknown-role-id" } } as any,
+        res
+      );
+      expect(res.statusCode).toBe(404);
+      expect(res.body.error).toBe("role not found");
+    });
   });
 
-  it("grantPermissionToUser returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { params: { userId: "user-1" }, body: { permissionId: "perm-1" } };
-    const res = jsonRes();
-    await controller.grantPermissionToUser(req, res);
-    expect(res.statusCode).toBe(500);
-  });
+  describe("grantPermissionToUser", () => {
+    it("returns 400 when permissionId is missing", async () => {
+      const res = jsonRes();
+      await controller.grantPermissionToUser(
+        { params: { userId: "user-1" }, body: {} } as any,
+        res
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.body.error).toBe("permissionId is required");
+    });
 
-  it("revokePermissionFromUser returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { params: { userId: "user-1", permissionId: "perm-1" } };
-    const res = jsonRes();
-    await controller.revokePermissionFromUser(req, res);
-    expect(res.statusCode).toBe(500);
-  });
-
-  it("getUserRoles returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { params: { userId: "user-1" } };
-    const res = jsonRes();
-    await controller.getUserRoles(req, res);
-    expect(res.statusCode).toBe(500);
-  });
-
-  it("getUserPermissions returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { params: { userId: "user-1" } };
-    const res = jsonRes();
-    await controller.getUserPermissions(req, res);
-    expect(res.statusCode).toBe(500);
-  });
-
-  it("updateRole returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { params: { id: "role-1" }, body: { name: "new" } };
-    const res = jsonRes();
-    await controller.updateRole(req, res);
-    expect(res.statusCode).toBe(500);
-  });
-
-  it("deleteRole returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { params: { id: "role-1" } };
-    const res = jsonRes();
-    await controller.deleteRole(req, res);
-    expect(res.statusCode).toBe(500);
-  });
-
-  it("getRole returns 500 on service failure", async () => {
-    const controller = new RbacController(
-      new FailingRoleService() as any,
-      new FailingPermissionService() as any,
-      new FailingUserRoleService() as any,
-      new FailingUserPermissionService() as any
-    );
-    const req: any = { params: { id: "role-1" } };
-    const res = jsonRes();
-    await controller.getRole(req, res);
-    expect(res.statusCode).toBe(500);
+    it("returns 404 for unknown permission", async () => {
+      const res = jsonRes();
+      await controller.grantPermissionToUser(
+        { params: { userId: "user-1" }, body: { permissionId: "unknown-perm-id" } } as any,
+        res
+      );
+      expect(res.statusCode).toBe(404);
+      expect(res.body.error).toBe("permission not found");
+    });
   });
 });

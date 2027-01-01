@@ -9,14 +9,27 @@ export class Clock {
 
   private readonly _dateClass: new (isoString?: string) => Date;
   private readonly _now: string | undefined;
+  private readonly _stub: StubbedDate | null;
 
   constructor(dateClass: new (isoString?: string) => Date, now?: string) {
     this._dateClass = dateClass;
     this._now = now;
+    this._stub = now ? new StubbedDate(now) : null;
   }
 
   now(): string {
-    return this._now ? new this._dateClass(this._now).toISOString() : new this._dateClass().toISOString();
+    if (this._stub) {
+      return this._stub.toISOString();
+    }
+    return this._now
+      ? new this._dateClass(this._now).toISOString()
+      : new this._dateClass().toISOString();
+  }
+
+  setTime(isoString: string): void {
+    if (this._stub) {
+      this._stub.setTime(isoString);
+    }
   }
 }
 
@@ -26,7 +39,11 @@ class StubbedDate extends Date {
     this._time = this.getTime();
   }
 
-  private readonly _time: number;
+  private _time: number;
+
+  setTime(isoString: string): void {
+    this._time = new Date(isoString).getTime();
+  }
 
   toISOString() {
     return new Date(this._time).toISOString();

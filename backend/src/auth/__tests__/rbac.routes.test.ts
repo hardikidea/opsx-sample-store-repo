@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { createServer } from "../../app.js";
 import { createServer as createHttpServer } from "http";
 import { InMemoryUserRepository } from "./in-memory-user.repository.js";
@@ -14,7 +14,7 @@ import { TokenService } from "../token.service.js";
 import { MfaService } from "../services/mfa.service.js";
 import { authRouter } from "../routes.js";
 
-vi.stubEnv("JWT_SECRET", "test-secret-key-do-not-use-in-production");
+const TEST_SECRET = "test-secret-key-do-not-use-in-production";
 
 describe("RBAC routes (role and permission management)", () => {
   let server: ReturnType<typeof createHttpServer>;
@@ -28,7 +28,6 @@ describe("RBAC routes (role and permission management)", () => {
   let regularUserId: string;
 
   beforeEach(async () => {
-    vi.stubEnv("JWT_SECRET", "test-secret-key-do-not-use-in-production");
     const userRepo = new InMemoryUserRepository();
     const refreshTokenRepo = new InMemoryRefreshTokenRepository();
     const mfaRepo = new InMemoryMfaRepository();
@@ -39,10 +38,9 @@ describe("RBAC routes (role and permission management)", () => {
     const userPermRepo = new InMemoryUserPermissionRepository();
 
     userService = new UserService(userRepo);
-    tokenService = new TokenService();
-    mfaService = new MfaService(mfaRepo);
+    tokenService = TokenService.createNull(TEST_SECRET);
+    mfaService = MfaService.createNull(mfaRepo);
 
-    // Register an admin user and a regular user
     const adminUser = await userService.createUser(
       "admin@example.com",
       "password123",
@@ -89,7 +87,6 @@ describe("RBAC routes (role and permission management)", () => {
     if (server) {
       server.close();
     }
-    vi.unstubAllEnvs();
   });
 
   async function request(
@@ -155,7 +152,7 @@ describe("RBAC routes (role and permission management)", () => {
         "POST",
         "/auth/rbac/roles",
         { description: "no name" },
-        { Authorization: `Bearer ${adminToken}` },
+        { Authorization: `Bearer ${adminToken}` }
       );
       expect(res.status).toBe(400);
     });
@@ -222,7 +219,7 @@ describe("RBAC routes (role and permission management)", () => {
         "POST",
         "/auth/rbac/permissions",
         { key: "orders:read" },
-        { Authorization: `Bearer ${adminToken}` },
+        { Authorization: `Bearer ${adminToken}` }
       );
       expect(res.status).toBe(400);
     });

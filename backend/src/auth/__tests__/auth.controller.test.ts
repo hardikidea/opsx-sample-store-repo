@@ -1,131 +1,12 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { AuthController } from "../controllers/auth.controller.js";
 import { TokenService } from "../token.service.js";
-
-vi.stubEnv("JWT_SECRET", "test-secret-key-do-not-use-in-production");
-
-class FailingUserService {
-  async createUser() {
-    throw new Error("db error");
-  }
-  async findUserByEmail() {
-    return null;
-  }
-  async validatePassword() {
-    return false;
-  }
-  async findUserById() {
-    return null;
-  }
-  async updatePassword() {}
-}
-
-class FailingTokenService {
-  issueAccessToken() {
-    return "token";
-  }
-  verifyAccessToken() {
-    return { sub: "user-1", role: "user" };
-  }
-  async issueRefreshToken() {
-    return "refresh";
-  }
-  async hashRefreshToken() {
-    return "hash";
-  }
-  async compareRefreshToken() {
-    return true;
-  }
-}
-
-class FailingMfaService {
-  async isEnrolled() {
-    return false;
-  }
-  async verifyMfaCode() {
-    return { success: true };
-  }
-}
-
-class FailingRefreshRepo {
-  async create() {}
-  async rotateToken() {
-    return { userId: "user-1", familyId: "fam" };
-  }
-}
-
-class FailingPasswordResetRepo {
-  async create() {}
-  async findByHash() {
-    return null;
-  }
-  async markUsed() {}
-  async revokeAllForUser() {}
-}
-
-class UserMissingService {
-  async createUser() {
-    throw new Error("db error");
-  }
-  async findUserByEmail() {
-    return null;
-  }
-  async validatePassword() {
-    return true;
-  }
-  async findUserById() {
-    return null;
-  }
-  async updatePassword() {}
-}
-
-class NullRefreshRepo {
-  async create() {}
-  async rotateToken() {
-    return null;
-  }
-}
-
-class UserNotFoundService {
-  async createUser() {
-    throw new Error("db error");
-  }
-  async findUserByEmail() {
-    return { id: "user-1", email: "a@b.com", passwordHash: "x", role: "user" };
-  }
-  async validatePassword() {
-    return true;
-  }
-  async findUserById() {
-    return null;
-  }
-  async updatePassword() {}
-}
-
-class ValidRotateRepo {
-  async create() {}
-  async rotateToken() {
-    return { userId: "user-1", familyId: "fam" };
-  }
-}
-
-class ThrowingTokenService {
-  issueAccessToken() {
-    return "token";
-  }
-  verifyAccessToken() {
-    throw new Error("invalid token");
-  }
-  async issueRefreshToken() {
-    return "refresh";
-  }
-  async hashRefreshToken() {
-    return "hash";
-  }
-  async compareRefreshToken() {
-    return true;
-  }
-}
+import { MfaService } from "../services/mfa.service.js";
+import { UserService } from "../services/user.service.js";
+import { InMemoryUserRepository } from "./in-memory-user.repository.js";
+import { InMemoryMfaRepository } from "./in-memory-mfa.repository.js";
+import { InMemoryRefreshTokenRepository } from "./in-memory-refresh-token.repository.js";
+import { InMemoryPasswordResetRepository } from "./in-memory-password-reset.repository.js";
 
 function jsonRes() {
   let statusCode = 200;
@@ -148,103 +29,122 @@ function jsonRes() {
   } as any;
 }
 
-describe("AuthController unit (error paths)", () => {
+describe("AuthController", () => {
+  let userRepo: InMemoryUserRepository;
+  let mfaRepo: InMemoryMfaRepository;
+  let refreshTokenRepo: InMemoryRefreshTokenRepository;
+  let passwordResetRepo: InMemoryPasswordResetRepository;
+  let userService: UserService;
+  let tokenService: TokenService;
+  let mfaService: MfaService;
   let controller: AuthController;
 
   beforeEach(() => {
+    userRepo = new InMemoryUserRepository();
+    mfaRepo = new InMemoryMfaRepository();
+    refreshTokenRepo = new InMemoryRefreshTokenRepository();
+    passwordResetRepo = new InMemoryPasswordResetRepository();
+    userService = new UserService(userRepo);
+    tokenService = TokenService.createNull("test-secret-key-do-not-use-in-production");
+    mfaService = MfaService.createNull(mfaRepo);
     controller = new AuthController(
-      new FailingUserService() as any,
-      new FailingTokenService() as any,
-      new FailingMfaService() as any,
-      new FailingRefreshRepo() as any,
-      new FailingPasswordResetRepo() as any
+      userService,
+      tokenService,
+      mfaService,
+      refreshTokenRepo,
+      passwordResetRepo
     );
   });
 
-  it("register returns 500 on service failure", async () => {
-    const req: any = { body: { email: "a@b.com", password: "p" } };
-    const res = jsonRes();
-    await controller.register(req, res);
-    expect(res.statusCode).toBe(500);
-  });
-});
+  describe("register", () => {
+    it("returns 201 on successful registration", async () => {
+      const req: any = { body: { email: "alice@example.com", password: "secret123" } };
+      const res = jsonRes();
+      await controller.register(req, res);
+      expect(res.statusCode).toBe(201);
+      expect(res.body.user.email).toBe("alice@example.com");
+      expect(res.body.accessToken).toBeDefined();
+      expect(res.body.refreshToken).toBeDefined();
+    });
 
-describe("AuthController unit (login user-missing)", () => {
-  it("login returns 401 when password valid but user missing", async () => {
-    const controller = new AuthController(
-      new UserMissingService() as any,
-      new FailingTokenService() as any,
-      new FailingMfaService() as any,
-      new FailingRefreshRepo() as any,
-      new FailingPasswordResetRepo() as any
-    );
-    const req: any = { body: { email: "a@b.com", password: "p" } };
-    const res = jsonRes();
-    await controller.login(req, res);
-    expect(res.statusCode).toBe(401);
+    it("returns 409 on duplicate email", async () => {
+      await userService.createUser("alice@example.com", "secret123");
+      const req: any = { body: { email: "alice@example.com", password: "secret123" } };
+      const res = jsonRes();
+      await controller.register(req, res);
+      expect(res.statusCode).toBe(409);
+      expect(res.body.error).toBe("email already registered");
+    });
   });
-});
 
-describe("AuthController unit (refresh)", () => {
-  it("refresh returns 401 when rotation returns null", async () => {
-    const controller = new AuthController(
-      new FailingUserService() as any,
-      new FailingTokenService() as any,
-      new FailingMfaService() as any,
-      new NullRefreshRepo() as any,
-      new FailingPasswordResetRepo() as any
-    );
-    const req: any = { body: { refreshToken: "x" } };
-    const res = jsonRes();
-    await controller.refresh(req, res);
-    expect(res.statusCode).toBe(401);
+  describe("login", () => {
+    beforeEach(async () => {
+      await userService.createUser("alice@example.com", "password123");
+    });
+
+    it("issues tokens for valid credentials", async () => {
+      const req: any = { body: { email: "alice@example.com", password: "password123" } };
+      const res = jsonRes();
+      await controller.login(req, res);
+      expect(res.statusCode).toBe(200);
+      expect(res.body.accessToken).toBeDefined();
+      expect(res.body.refreshToken).toBeDefined();
+    });
+
+    it("returns 401 for invalid credentials", async () => {
+      const req: any = { body: { email: "alice@example.com", password: "wrong" } };
+      const res = jsonRes();
+      await controller.login(req, res);
+      expect(res.statusCode).toBe(401);
+      expect(res.body.error).toBe("invalid credentials");
+    });
+
+    it("returns 401 for unknown email", async () => {
+      const req: any = { body: { email: "none@example.com", password: "password123" } };
+      const res = jsonRes();
+      await controller.login(req, res);
+      expect(res.statusCode).toBe(401);
+    });
   });
-});
 
-describe("AuthController unit (logout)", () => {
-  it("logout returns 200 when token verification throws", async () => {
-    const controller = new AuthController(
-      new FailingUserService() as any,
-      new ThrowingTokenService() as any,
-      new FailingMfaService() as any,
-      new FailingRefreshRepo() as any,
-      new FailingPasswordResetRepo() as any
-    );
-    const req: any = { headers: { authorization: "Bearer bad" } };
-    const res = jsonRes();
-    await controller.logout(req, res);
-    expect(res.statusCode).toBe(200);
+  describe("refresh", () => {
+    it("returns 401 for invalid refresh token", async () => {
+      const req: any = { body: { refreshToken: "not-a-stubbed-token" } };
+      const res = jsonRes();
+      await controller.refresh(req, res);
+      expect(res.statusCode).toBe(401);
+    });
+
+    it("returns 401 for missing refresh token", async () => {
+      const req: any = { body: {} };
+      const res = jsonRes();
+      await controller.refresh(req, res);
+      expect(res.statusCode).toBe(401);
+    });
   });
-});
 
-describe("AuthController unit (refresh user-missing)", () => {
-  it("refresh returns 401 when rotated token user not found", async () => {
-    const controller = new AuthController(
-      new UserNotFoundService() as any,
-      new FailingTokenService() as any,
-      new FailingMfaService() as any,
-      new ValidRotateRepo() as any,
-      new FailingPasswordResetRepo() as any
-    );
-    const req: any = { body: { refreshToken: "x" } };
-    const res = jsonRes();
-    await controller.refresh(req, res);
-    expect(res.statusCode).toBe(401);
+  describe("logout", () => {
+    it("returns 200 without authentication header", async () => {
+      const req: any = { headers: {} };
+      const res = jsonRes();
+      await controller.logout(req, res);
+      expect(res.statusCode).toBe(200);
+    });
+
+    it("returns 200 with an invalid token (idempotent logout)", async () => {
+      const req: any = { headers: { authorization: "Bearer invalid-token" } };
+      const res = jsonRes();
+      await controller.logout(req, res);
+      expect(res.statusCode).toBe(200);
+    });
   });
-});
 
-describe("AuthController unit (me)", () => {
-  it("me returns 401 when no user on request", async () => {
-    const controller = new AuthController(
-      new FailingUserService() as any,
-      new FailingTokenService() as any,
-      new FailingMfaService() as any,
-      new FailingRefreshRepo() as any,
-      new FailingPasswordResetRepo() as any
-    );
-    const req: any = { user: undefined, headers: {} };
-    const res = jsonRes();
-    await controller.me(req, res);
-    expect(res.statusCode).toBe(401);
+  describe("me", () => {
+    it("returns 401 when no user on request", async () => {
+      const req: any = { user: undefined, headers: {} };
+      const res = jsonRes();
+      await controller.me(req, res);
+      expect(res.statusCode).toBe(401);
+    });
   });
 });

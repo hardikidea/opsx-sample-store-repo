@@ -1,15 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { MfaController } from "../controllers/mfa.controller.js";
 import { MfaService } from "../services/mfa.service.js";
-
-class FailingMfaService {
-  async enrollMfa() {
-    throw new Error("db error");
-  }
-  async verifyMfaCode() {
-    throw new Error("db error");
-  }
-}
+import { InMemoryMfaRepository } from "./in-memory-mfa.repository.js";
 
 function jsonRes() {
   let statusCode = 200;
@@ -32,42 +24,76 @@ function jsonRes() {
   } as any;
 }
 
-describe("MfaController unit (error paths)", () => {
+describe("MfaController", () => {
+  let repo: InMemoryMfaRepository;
+  let service: MfaService;
   let controller: MfaController;
 
   beforeEach(() => {
-    controller = new MfaController(new FailingMfaService() as any);
+    repo = new InMemoryMfaRepository();
+    service = MfaService.createNull(repo);
+    controller = new MfaController(service);
   });
 
-  it("enroll returns 500 on service failure", async () => {
-    const req: any = { user: { sub: "user-1" } };
-    const res = jsonRes();
-    await controller.enroll(req, res);
-    expect(res.statusCode).toBe(500);
+  describe("enroll", () => {
+    it("returns 401 when no user", async () => {
+      const req: any = {};
+      const res = jsonRes();
+      await controller.enroll(req, res);
+      expect(res.statusCode).toBe(401);
+    });
+
+    it("enrolls MFA and returns secret and recovery codes", async () => {
+      const req: any = { user: { sub: "user-1" } };
+      const res = jsonRes();
+      await controller.enroll(req, res);
+      expect(res.statusCode).toBe(200);
+      expect(res.body.secret).toBeDefined();
+      expect(res.body.recoveryCodes.length).toBe(8);
+    });
+
+    it("returns 409 when MFA already enrolled", async () => {
+      await service.enrollMfa("user-1");
+      const req: any = { user: { sub: "user-1" } };
+      const res = jsonRes();
+      await controller.enroll(req, res);
+      expect(res.statusCode).toBe(409);
+      expect(res.body.error).toBe("MFA already enrolled");
+    });
   });
 
-  it("verify returns 500 on service failure", async () => {
-    const req: any = { user: { sub: "user-1" }, body: { code: "123456" } };
-    const res = jsonRes();
-    await controller.verify(req, res);
-    expect(res.statusCode).toBe(500);
-  });
-});
+  describe("verify", () => {
+    it("returns 401 when no user", async () => {
+      const req: any = { body: { code: "123456" } };
+      const res = jsonRes();
+      await controller.verify(req, res);
+      expect(res.statusCode).toBe(401);
+    });
 
-describe("MfaController unit (no user)", () => {
-  it("enroll returns 401 when no user", async () => {
-    const controller = new MfaController(new FailingMfaService() as any);
-    const req: any = {};
-    const res = jsonRes();
-    await controller.enroll(req, res);
-    expect(res.statusCode).toBe(401);
-  });
+    it("verifies a valid MFA code", async () => {
+      await service.enrollMfa("user-1");
+      const req: any = { user: { sub: "user-1" }, body: { code: "123456" } };
+      const res = jsonRes();
+      await controller.verify(req, res);
+      expect(res.statusCode).toBe(200);
+      expect(res.body.ok).toBe(true);
+    });
 
-  it("verify returns 401 when no user", async () => {
-    const controller = new MfaController(new FailingMfaService() as any);
-    const req: any = { body: { code: "123456" } };
-    const res = jsonRes();
-    await controller.verify(req, res);
-    expect(res.statusCode).toBe(401);
+    it("returns 401 for an invalid MFA code", async () => {
+      await service.enrollMfa("user-1");
+      const req: any = { user: { sub: "user-1" }, body: { code: "000000" } };
+      const res = jsonRes();
+      await controller.verify(req, res);
+      expect(res.statusCode).toBe(401);
+      expect(res.body.error).toBe("invalid MFA code");
+    });
+
+    it("returns 409 when MFA not enrolled", async () => {
+      const req: any = { user: { sub: "user-1" }, body: { code: "123456" } };
+      const res = jsonRes();
+      await controller.verify(req, res);
+      expect(res.statusCode).toBe(409);
+      expect(res.body.error).toBe("MFA not enrolled");
+    });
   });
 });

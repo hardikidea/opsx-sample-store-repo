@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { createServer } from "../../app.js";
 import { createServer as createHttpServer } from "http";
 import { InMemoryUserRepository } from "./in-memory-user.repository.js";
@@ -14,7 +14,7 @@ import { TokenService } from "../token.service.js";
 import { MfaService } from "../services/mfa.service.js";
 import { authRouter } from "../routes.js";
 
-vi.stubEnv("JWT_SECRET", "test-secret-key-do-not-use-in-production");
+const TEST_SECRET = "test-secret-key-do-not-use-in-production";
 
 describe("Auth routes", () => {
   let server: ReturnType<typeof createHttpServer>;
@@ -23,11 +23,11 @@ describe("Auth routes", () => {
   let tokenService: TokenService;
   let mfaService: MfaService;
   let passwordResetRepo: InMemoryPasswordResetRepository;
+  let refreshTokenRepo: InMemoryRefreshTokenRepository;
 
   beforeEach(async () => {
-    vi.stubEnv("JWT_SECRET", "test-secret-key-do-not-use-in-production");
     const userRepo = new InMemoryUserRepository();
-    const refreshTokenRepo = new InMemoryRefreshTokenRepository();
+    refreshTokenRepo = new InMemoryRefreshTokenRepository();
     const mfaRepo = new InMemoryMfaRepository();
     passwordResetRepo = new InMemoryPasswordResetRepository();
     const roleRepo = new InMemoryRoleRepository();
@@ -36,10 +36,9 @@ describe("Auth routes", () => {
     const userPermRepo = new InMemoryUserPermissionRepository();
 
     userService = new UserService(userRepo);
-    tokenService = new TokenService();
-    mfaService = new MfaService(mfaRepo);
+    tokenService = TokenService.createNull(TEST_SECRET);
+    mfaService = MfaService.createNull(mfaRepo);
 
-    // Register test users
     await userService.createUser("alice@example.com", "password123");
     await userService.createUser("bob@example.com", "password123", "admin");
 
@@ -66,7 +65,6 @@ describe("Auth routes", () => {
     if (server) {
       server.close();
     }
-    vi.unstubAllEnvs();
   });
 
   async function request(
@@ -143,12 +141,11 @@ describe("Auth routes", () => {
     it("issues tokens with mfaVerified when MFA code is valid", async () => {
       const alice = await userService.findUserByEmail("alice@example.com");
       const result = await mfaService.enrollMfa(alice!.id);
-      const code = await mfaService.generateTotpCode(result.secret);
 
       const res = await request("POST", "/auth/login", {
         email: "alice@example.com",
         password: "password123",
-        mfaCode: code,
+        mfaCode: "123456",
       });
       expect(res.status).toBe(200);
       expect(res.json.accessToken).toBeDefined();
@@ -209,10 +206,8 @@ describe("Auth routes", () => {
       });
       const refreshToken = login.json.refreshToken;
 
-      // First refresh succeeds
       await request("POST", "/auth/refresh", { refreshToken });
 
-      // Second refresh with same token (replay) is rejected
       const res = await request("POST", "/auth/refresh", { refreshToken });
       expect(res.status).toBe(401);
       expect(res.json.error).toBe("token revoked or expired");
@@ -224,40 +219,34 @@ describe("Auth routes", () => {
     });
 
     it("rejects an expired refresh token", async () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2024-01-01T00:00:00Z"));
-      try {
-        const login = await request("POST", "/auth/login", {
-          email: "alice@example.com",
-          password: "password123",
-        });
-        const refreshToken = login.json.refreshToken;
-        // Advance past the 1-day refresh TTL
-        vi.setSystemTime(new Date("2024-01-02T01:00:00Z"));
-        const res = await request("POST", "/auth/refresh", { refreshToken });
-        expect(res.status).toBe(401);
-        expect(res.json.error).toBe("token revoked or expired");
-      } finally {
-        vi.useRealTimers();
-      }
+      const alice = await userService.findUserByEmail("alice@example.com");
+      const plainToken = "expired-refresh-token";
+      const tokenHash = await tokenService.hashRefreshToken(plainToken);
+      await refreshTokenRepo.create(
+        alice!.id,
+        tokenHash,
+        "family-expired",
+        new Date("2020-01-01T00:00:00Z")
+      );
+
+      const res = await request("POST", "/auth/refresh", { refreshToken: plainToken });
+      expect(res.status).toBe(401);
+      expect(res.json.error).toBe("token revoked or expired");
     });
 
     it("preserves mfaVerified on refresh for MFA-verified users", async () => {
       const alice = await userService.findUserByEmail("alice@example.com");
       const result = await mfaService.enrollMfa(alice!.id);
-      const code = await mfaService.generateTotpCode(result.secret);
 
-      // Login with MFA → token carries mfaVerified
       const login = await request("POST", "/auth/login", {
         email: "alice@example.com",
         password: "password123",
-        mfaCode: code,
+        mfaCode: "123456",
       });
       expect(login.status).toBe(200);
       const payload = tokenService.verifyAccessToken(login.json.accessToken);
       expect(payload.mfaVerified).toBe(true);
 
-      // Refresh → new access token still carries mfaVerified
       const refreshToken = login.json.refreshToken;
       const res = await request("POST", "/auth/refresh", { refreshToken });
       expect(res.status).toBe(200);
@@ -275,16 +264,13 @@ describe("Auth routes", () => {
       const accessToken = login.json.accessToken;
       const refreshToken = login.json.refreshToken;
 
-      // Refresh works before logout
       const before = await request("POST", "/auth/refresh", { refreshToken });
       expect(before.status).toBe(200);
 
-      // Logout
       await request("POST", "/auth/logout", undefined, {
         Authorization: `Bearer ${accessToken}`,
       });
 
-      // Refresh token no longer works after logout
       const after = await request("POST", "/auth/refresh", { refreshToken });
       expect(after.status).toBe(401);
     });
@@ -326,17 +312,14 @@ describe("Auth routes", () => {
       });
       const refreshToken = login.json.refreshToken;
 
-      // Refresh works before password-reset request
       const before = await request("POST", "/auth/refresh", { refreshToken });
       expect(before.status).toBe(200);
 
-      // Request password reset
       const res = await request("POST", "/auth/password-reset/request", {
         email: "alice@example.com",
       });
       expect(res.status).toBe(200);
 
-      // Refresh token no longer works after request
       const after = await request("POST", "/auth/refresh", { refreshToken });
       expect(after.status).toBe(401);
     });
@@ -355,7 +338,11 @@ describe("Auth routes", () => {
       const alice = await userService.findUserByEmail("alice@example.com");
       const plainToken = "reset-token-123";
       const tokenHash = await tokenService.hashRefreshToken(plainToken);
-      await passwordResetRepo.create(alice!.id, tokenHash, new Date(Date.now() + 15 * 60 * 1000));
+      await passwordResetRepo.create(
+        alice!.id,
+        tokenHash,
+        new Date(Date.now() + 15 * 60 * 1000)
+      );
 
       const res = await request("POST", "/auth/password-reset/confirm", {
         token: plainToken,
@@ -364,7 +351,6 @@ describe("Auth routes", () => {
       expect(res.status).toBe(200);
       expect(res.json.ok).toBe(true);
 
-      // Old password no longer works
       const login = await request("POST", "/auth/login", {
         email: "alice@example.com",
         password: "password123",
@@ -376,7 +362,11 @@ describe("Auth routes", () => {
       const alice = await userService.findUserByEmail("alice@example.com");
       const plainToken = "expired-token";
       const tokenHash = await tokenService.hashRefreshToken(plainToken);
-      await passwordResetRepo.create(alice!.id, tokenHash, new Date(Date.now() - 1000));
+      await passwordResetRepo.create(
+        alice!.id,
+        tokenHash,
+        new Date("2020-01-01T00:00:00Z")
+      );
 
       const res = await request("POST", "/auth/password-reset/confirm", {
         token: plainToken,
@@ -388,8 +378,11 @@ describe("Auth routes", () => {
     it("returns 401 when user deleted between reset request and confirm", async () => {
       const plainToken = "deleted-user-token";
       const tokenHash = await tokenService.hashRefreshToken(plainToken);
-      // Create reset token for a non-existent user (simulating deletion)
-      await passwordResetRepo.create("deleted-user", tokenHash, new Date(Date.now() + 15 * 60 * 1000));
+      await passwordResetRepo.create(
+        "deleted-user",
+        tokenHash,
+        new Date(Date.now() + 15 * 60 * 1000)
+      );
 
       const res = await request("POST", "/auth/password-reset/confirm", {
         token: plainToken,
@@ -406,14 +399,14 @@ describe("Auth routes", () => {
     });
   });
 
-  describe("POST /auth/register", () => {
+  describe("POST /auth/register (edge cases)", () => {
     it("creates a new user", async () => {
       const res = await request("POST", "/auth/register", {
-        email: "newuser@example.com",
+        email: "edge-user@example.com",
         password: "secret123",
       });
       expect(res.status).toBe(201);
-      expect(res.json.user.email).toBe("newuser@example.com");
+      expect(res.json.user.email).toBe("edge-user@example.com");
       expect(res.json.user.passwordHash).toBeUndefined();
     });
 
@@ -440,12 +433,11 @@ describe("Auth routes", () => {
 
     it("rejects re-enrollment when MFA already enrolled", async () => {
       const alice = await userService.findUserByEmail("alice@example.com");
-      const result = await mfaService.enrollMfa(alice!.id);
-      const code = await mfaService.generateTotpCode(result.secret);
+      await mfaService.enrollMfa(alice!.id);
       const login = await request("POST", "/auth/login", {
         email: "alice@example.com",
         password: "password123",
-        mfaCode: code,
+        mfaCode: "123456",
       });
       const res = await request("POST", "/auth/mfa/enroll", undefined, {
         Authorization: `Bearer ${login.json.accessToken}`,
@@ -470,17 +462,16 @@ describe("Auth routes", () => {
   describe("POST /auth/mfa/verify", () => {
     it("verifies a valid MFA code and returns ok", async () => {
       const alice = await userService.findUserByEmail("alice@example.com");
-      const result = await mfaService.enrollMfa(alice!.id);
-      const code = await mfaService.generateTotpCode(result.secret);
+      await mfaService.enrollMfa(alice!.id);
 
       const login = await request("POST", "/auth/login", {
         email: "alice@example.com",
         password: "password123",
-        mfaCode: code,
+        mfaCode: "123456",
       });
       expect(login.status).toBe(200);
 
-      const res = await request("POST", "/auth/mfa/verify", { code }, {
+      const res = await request("POST", "/auth/mfa/verify", { code: "123456" }, {
         Authorization: `Bearer ${login.json.accessToken}`,
       });
       expect(res.status).toBe(200);
@@ -489,18 +480,15 @@ describe("Auth routes", () => {
 
     it("rejects an invalid MFA code", async () => {
       const alice = await userService.findUserByEmail("alice@example.com");
-      const result = await mfaService.enrollMfa(alice!.id);
-      const validCode = await mfaService.generateTotpCode(result.secret);
+      await mfaService.enrollMfa(alice!.id);
 
-      // Establish an authenticated session with a valid MFA code
       const login = await request("POST", "/auth/login", {
         email: "alice@example.com",
         password: "password123",
-        mfaCode: validCode,
+        mfaCode: "123456",
       });
       expect(login.status).toBe(200);
 
-      // Verify with an invalid code
       const res = await request("POST", "/auth/mfa/verify", { code: "000000" }, {
         Authorization: `Bearer ${login.json.accessToken}`,
       });
@@ -509,7 +497,7 @@ describe("Auth routes", () => {
     });
   });
 
-  describe("POST /auth/mfa/enroll", () => {
+  describe("POST /auth/mfa/enroll (auth)", () => {
     it("requires authentication", async () => {
       const res = await request("POST", "/auth/mfa/enroll", {});
       expect(res.status).toBe(401);
@@ -517,12 +505,11 @@ describe("Auth routes", () => {
 
     it("rejects re-enrollment when MFA already enrolled", async () => {
       const alice = await userService.findUserByEmail("alice@example.com");
-      const result = await mfaService.enrollMfa(alice!.id);
-      const code = await mfaService.generateTotpCode(result.secret);
+      await mfaService.enrollMfa(alice!.id);
       const login = await request("POST", "/auth/login", {
         email: "alice@example.com",
         password: "password123",
-        mfaCode: code,
+        mfaCode: "123456",
       });
       const res = await request("POST", "/auth/mfa/enroll", undefined, {
         Authorization: `Bearer ${login.json.accessToken}`,
@@ -531,7 +518,7 @@ describe("Auth routes", () => {
     });
   });
 
-  describe("POST /auth/mfa/verify", () => {
+  describe("POST /auth/mfa/verify (auth)", () => {
     it("requires authentication", async () => {
       const res = await request("POST", "/auth/mfa/verify", { code: "123456" });
       expect(res.status).toBe(401);
@@ -577,7 +564,11 @@ describe("Auth routes", () => {
     });
 
     it("rejects token for a non-existent user", async () => {
-      const token = tokenService.issueAccessToken({ sub: "deleted-user", roles: ["user"], permissions: [] });
+      const token = tokenService.issueAccessToken({
+        sub: "deleted-user",
+        roles: ["user"],
+        permissions: [],
+      });
       const res = await request("GET", "/auth/me", undefined, {
         Authorization: `Bearer ${token}`,
       });
@@ -623,13 +614,12 @@ describe("Auth routes", () => {
 
     it("grants access when token has mfaVerified: true", async () => {
       const alice = await userService.findUserByEmail("alice@example.com");
-      const result = await mfaService.enrollMfa(alice!.id);
-      const code = await mfaService.generateTotpCode(result.secret);
+      await mfaService.enrollMfa(alice!.id);
 
       const login = await request("POST", "/auth/login", {
         email: "alice@example.com",
         password: "password123",
-        mfaCode: code,
+        mfaCode: "123456",
       });
       expect(login.status).toBe(200);
       expect(login.json.mfaRequired).toBeUndefined();
