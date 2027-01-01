@@ -1,10 +1,10 @@
 export default {
   testRunner: "vitest",
-  testCommand: "npm run test",
+  testCommand: "npx vitest run src/__tests__/rate-limit.test.ts src/__tests__/redis.test.ts",
   packageManager: "npm",
   mutate: [
-    "src/auth/**/*.ts",
-    "src/secrets/**/*.ts",
+    "src/middleware/rate-limit.ts",
+    "src/infrastructure/redis.ts",
     "!**/__tests__/**",
     "!**/*.test.ts",
     "!**/*.spec.ts",
@@ -16,4 +16,5 @@ export default {
   },
   reporters: ["clear-text", "progress", "html", "json"],
   concurrency: 8,
+  timeout: 60000,
 };

@@ -1,4 +1,4 @@
-# Authorization / RBAC Specification
+# Rate Limiting Specification
 
 ## Status
 
@@ -6,141 +6,57 @@ specified
 
 ## Source
 
-- proposal.md: specs/proposal.md (approved)
+- proposal.md: openspec/changes/rate-limiting/proposal.md (approved)
 
 ## Purpose
 
-Define the public contracts and interfaces for role-based access control: roles, permissions, user-role assignments, user-permission assignments, JWT-embedded authorization, and six middleware guards.
+Define the public contracts and interfaces for IP-based sliding window rate limiting: middleware signature, Redis client interface, configuration env vars, and HTTP response headers.
 
 ## Requirements
 
-### Requirement: manage roles (CRUD)
+### Requirement: rate limit by client IP
 
-The system SHALL create, read, update, and delete roles. A role bundles permissions.
+The system SHALL limit requests per client IP using a sliding window log.
 
-#### Scenario: Happy path — create a role
+#### Scenario: Happy path — request within limit
 
-- **GIVEN** a valid role name and permission set
-- **WHEN** POST /rbac/roles with { name, permissions }
-- **THEN** HTTP 201 with the created role and its permissions
+- **GIVEN** a client IP has made fewer than the configured limit of requests in the current window
+- **WHEN** the client makes a request
+- **THEN** the request proceeds; response includes X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset headers
 
-#### Scenario: Failure case — duplicate role name
+#### Scenario: Failure case — request exceeds limit
 
-- **GIVEN** a role name already exists
-- **WHEN** POST /rbac/roles with that name
-- **THEN** HTTP 409 with error "role already exists"
+- **GIVEN** a client IP has reached the configured limit of requests in the current window
+- **WHEN** the client makes another request
+- **THEN** the request is rejected with HTTP 429 and Retry-After header
 
-### Requirement: manage permissions (CRUD)
+### Requirement: sliding window log in Redis
 
-The system SHALL create, read, update, and delete permissions. A permission key is `resource:action`, optionally wildcard (`admin:*`) or resource-scoped (`orders:read:order-123`).
+The system SHALL store request timestamps per IP in Redis using a sliding window log so multiple backend instances share state.
 
-#### Scenario: Happy path — create a permission
+#### Scenario: Happy path — shared state across instances
 
-- **GIVEN** a unique permission key
-- **WHEN** POST /rbac/permissions with { key, resource, action, scope? }
-- **THEN** HTTP 201 with the created permission
-
-#### Scenario: Failure case — duplicate permission key
-
-- **GIVEN** a permission key already exists
-- **WHEN** POST /rbac/permissions with that key
-- **THEN** HTTP 409 with error "permission already exists"
-
-### Requirement: assign roles to users
-
-The system SHALL assign and revoke roles on a user. A user may hold multiple roles.
-
-#### Scenario: Happy path — assign a role to a user
-
-- **GIVEN** a user and a role
-- **WHEN** POST /rbac/users/{userId}/roles with { roleId }
-- **THEN** HTTP 200 and the user's roles include the role
-
-#### Scenario: Failure case — unknown role
-
-- **GIVEN** a roleId that does not exist
-- **WHEN** POST /rbac/users/{userId}/roles with that roleId
-- **THEN** HTTP 404 with error "role not found"
-
-### Requirement: grant direct permissions to users
-
-The system SHALL grant and revoke direct user-level permissions in addition to role-based permissions.
-
-#### Scenario: Happy path — grant a direct permission
-
-- **GIVEN** a user and a permission
-- **WHEN** POST /rbac/users/{userId}/permissions with { permissionId }
-- **THEN** HTTP 200 and the user's direct permissions include the permission
-
-### Requirement: embed roles and permissions in JWT
-
-The system SHALL embed the user's roles and resolved permissions in the JWT at issue time (login, refresh, register).
-
-#### Scenario: Happy path — token carries roles and permissions
-
-- **GIVEN** a user with roles and permissions
-- **WHEN** the user logs in
-- **THEN** the access token payload contains `roles` and `permissions` arrays
-
-### Requirement: enforce authorization via middleware guards
-
-The system SHALL restrict route access using six middleware guards.
-
-#### Scenario: requirePermission grants/denies
-
-- **GIVEN** a JWT with permission `orders:read`
-- **WHEN** requirePermission(`orders:read`) guards a route
-- **THEN** access is granted; a JWT lacking it receives HTTP 403
-
-#### Scenario: requirePermissions (all-of)
-
-- **GIVEN** a JWT with `orders:read` and `orders:write`
-- **WHEN** requirePermissions([`orders:read`, `orders:write`]) guards a route
-- **THEN** access is granted; missing any one receives HTTP 403
-
-#### Scenario: requireAnyPermission (any-of)
-
-- **GIVEN** a JWT with `orders:read` only
-- **WHEN** requireAnyPermission([`admin:*`, `orders:read`]) guards a route
-- **THEN** access is granted; matching none receives HTTP 403
-
-#### Scenario: requireRole / requireAnyRole / requireAllRoles
-
-- **GIVEN** a JWT with roles [`user`, `editor`]
-- **WHEN** requireAnyRole([`admin`, `editor`]) guards a route
-- **THEN** access is granted; roles [`user`] alone receives HTTP 403
+- **GIVEN** two backend instances share the same Redis
+- **WHEN** a client makes requests to both instances
+- **THEN** the combined request count across both instances is subject to the same limit
 
 ## Contracts / interfaces
 
-- Middleware `requirePermission(permission: string)` — 403 unless the user's resolved permissions include it (wildcard and resource-scoped matching apply)
-- Middleware `requirePermissions(permissions: string[])` — 403 unless all are present
-- Middleware `requireAnyPermission(permissions: string[])` — 403 unless at least one is present
-- Middleware `requireRole(role: string)` — 403 unless the user holds the role
-- Middleware `requireAnyRole(roles: string[])` — 403 unless the user holds at least one
-- Middleware `requireAllRoles(roles: string[])` — 403 unless the user holds all
-- `POST /rbac/roles` — body { name, description?, permissionIds? }; response { role }
-- `GET /rbac/roles` — response { roles: [role] }
-- `GET /rbac/roles/:id` — response { role }
-- `PATCH /rbac/roles/:id` — body { name?, description?, permissionIds? }; response { role }
-- `DELETE /rbac/roles/:id` — response { ok }
-- `POST /rbac/permissions` — body { key, resource, action, scope?, description? }; response { permission }
-- `GET /rbac/permissions` — response { permissions: [permission] }
-- `POST /rbac/users/:userId/roles` — body { roleId }; response { roles }
-- `DELETE /rbac/users/:userId/roles/:roleId` — response { ok }
-- `POST /rbac/users/:userId/permissions` — body { permissionId }; response { permissions }
-- `DELETE /rbac/users/:userId/permissions/:permissionId` — response { ok }
-- `GET /auth/me` — response { user: { id, email, roles, permissions, mfaEnrolled } }
-- JWT payload: { sub, roles: string[], permissions: string[], mfaVerified? }
-- Permission matching: exact key, wildcard `resource:*`, resource-scoped `resource:action:scope`
+- Middleware `rateLimit(redisClient, options)` — Express middleware; `(req, res, next) => void`
+- `redisClient` interface: `zadd(key, score, member)`, `zremrangebyscore(key, min, max)`, `zcard(key)`, `expire(key, ttl)`, `ttl(key)`
+- Env: `RATE_LIMIT_MAX_REQUESTS` (default 100), `RATE_LIMIT_WINDOW_MS` (default 60000), `REDIS_URL`
+- Response headers: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`
+- HTTP 429 response body: `{ error: "too many requests" }` with `Retry-After` header
+- Exempt routes: `/health`, `/`
 
 ## Out of scope
 
-- Email delivery implementation (interface only)
-- Social login / OAuth providers
-- HTTP-only cookie transport
-- Session-based auth
-- Resource-scoped enforcement at the data-layer (row-level filtering)
+- Per-route overrides
+- Per-client tiers
+- Fail-closed mode (fails open by default)
+- Redis cluster or sentinel
+- UI or observability dashboards
 
 ## Links
 
-- design.md: specs/design.md (pending)
+- design.md: openspec/changes/rate-limiting/design.md (pending)

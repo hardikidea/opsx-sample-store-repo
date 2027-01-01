@@ -1,4 +1,4 @@
-# Proposal: Authorization / RBAC — role and permission model
+# Proposal: Rate limiting — throttling middleware
 
 ## Status
 
@@ -6,24 +6,24 @@ proposed
 
 ## One-line summary
 
-Add a role and permission model (RBAC) to the Express backend: multiple roles per user, direct user-level permissions, resource:action/wildcard/resource-scoped permissions, JWT-embedded authorization, six middleware guards, full CRUD management API, Prisma + MySQL data model, and default roles (admin, user, viewer).
+Add IP-based sliding window rate limiting to the Express backend, with shared state in Redis for multi-instance deployments.
 
 ## Problem
 
-The backend enforces single-role RBAC only (`User.role` string, `requireRole`). There is no permission model, no fine-grained authorization, no way to grant resource-scoped or wildcard permissions, and no management API for roles, permissions, or user assignments.
+The backend has no rate limiting. A single client can flood the API with unlimited requests, risking resource exhaustion and noisy-neighbor issues across instances behind a load balancer.
 
 ## Proposed change
 
-Extend `src/auth/` with role, permission, user-role, and user-permission repositories and services; embed roles and permissions in the JWT at issue time; add six middleware guards (`requirePermission`, `requirePermissions`, `requireAnyPermission`, `requireRole`, `requireAnyRole`, `requireAllRoles`); add a full CRUD management API for roles, permissions, and user assignments; migrate the data store to Prisma + MySQL; retrofit `/admin` and `/me` to the permission model; seed default roles (admin `*:*`, user `profile:read`/`profile:write`, viewer `profile:read`).
+Add a global Express middleware that rate limits by client IP (x-forwarded-for, falling back to req.ip) using a sliding window log stored in Redis. When a client exceeds the configured limit, return HTTP 429 with Retry-After. Every response includes X-RateLimit-Limit, X-RateLimit-Remaining, and X-RateLimit-Reset headers. Limit and window size are configurable via env (global defaults only). The middleware mounts on all routes via app.use(); /health and / are exempt.
 
 ## Scope (in / out)
 
-- In: Prisma schema (Role, Permission, RolePermission, UserRole, UserPermission), `src/auth/` services/repositories/middleware/controllers/routes, vitest tests, Prisma migration, default role/permission seed, frontend protected routes + RBAC UI, Terraform MySQL/IAM provisioning.
-- Out: email delivery provider, social login, session cookies, frontend beyond RBAC UI.
+- In: rate-limit middleware, Redis client wrapper (create/createNull), env configuration, vitest tests, /health and / exemption
+- Out: per-route overrides, per-client tiers, Redis cluster, UI, fail-closed mode
 
 ## Budgets
 
-- proposal.md lines: 48 (max 150)
+- proposal.md lines: 37 (max 150)
 
 ## Acceptance criteria
 
@@ -33,5 +33,5 @@ Extend `src/auth/` with role, permission, user-role, and user-permission reposit
 
 ## Approval
 
-- Control plane PR: pending
+- Control plane PR: <link>
 - Approved by: <owner> at <date>

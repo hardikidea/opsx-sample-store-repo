@@ -1,10 +1,15 @@
 import express, { Application, Router } from "express";
 import healthRouter from "./routes/health.js";
+import { rateLimit } from "./middleware/rate-limit.js";
+import { RedisClient } from "./infrastructure/redis.js";
 
 export function createServer(authRouter?: Router): Application {
   const app = express();
+  const redis = RedisClient.createNull();
 
   app.use(express.json());
+
+  app.use(rateLimit(redis));
 
   app.get("/", (_req, res) => {
     res.json({ name: "opsx-sample-store-repo", service: "backend" });

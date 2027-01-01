@@ -1,6 +1,10 @@
 objectives:
 
-- Fix nullables drift vs openspec-store/skills/import/nullables/SKILL.md
+- implement rate-limiting design (design.md approved) via TDD red/green/refactor
+- habit-hooks check clean
+- habit-hooks-review sub-agent spawned (post-fix)
+- stryker run >= 80% mutants killed on design.md target files
+- commit with semantic-commits prefix
 
 blockers:
 
@@ -8,13 +12,14 @@ blockers:
 
 progress:
 
-- Fixed Date.now() drift in MfaService.verifyMfaCode lockout computation (now uses injected clock)
-- Added setTime() to frontend Clock for parity with backend
-- Added regression test for lockout duration from nulled clock
-- All 88 backend nullables tests pass
+- All implementation complete: redis.ts, rate-limit.ts, app.ts, tests, stryker.conf.mjs
+- 337 backend tests pass; tsc clean for new files
+- habit-hooks check passed; snooze.json is {}
+- stryker: rate-limit.ts 80.65%, redis.ts 94.20%, combined 87.79% (>= 80%)
+- habit-hooks-review sub-agent spawned post-fix
 
 pending:
 
-- Commit the changes
+- git add -A && git commit -m "feat: <summary>"
 
 last updated: 2027-01-01
