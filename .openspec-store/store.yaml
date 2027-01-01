@@ -1,0 +1,3 @@
+# openspec-store — OpenSpec store identity file.
+name: openspec-store
+remote: git@github.com:hardikidea/openspec-store.git

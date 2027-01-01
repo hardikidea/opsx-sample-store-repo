@@ -1,21 +1,28 @@
-# Tasks: input validation schema (apply stage)
+# Tasks: input validation schema (apply + archive)
 
-## Status: TG2 complete (0ac3eb7); TG3 complete (455564a); TG4 in progress
+## Status: cycle complete
 
 ## Source
-- design.md: openspec/changes/input-validation-20270101/design.md (designed)
+- design.md: openspec/archive/input-validation-20270101/design.md (archived)
 
 ## 1. Approve spec and design — done (9683f37)
 
-## 2. Validation layer core (green commit 2.1) — DONE (0ac3eb7)
+## 2. Validation layer core — DONE (0ac3eb7)
 
-## 3. Wire validate() into auth routes (green commit 3.1) — committing now
+## 3. Wire validate() into auth routes — DONE (455564a)
 
-- [x] 3.1 Add validate() per auth route (register, login, refresh, rbac/*)
-- [x] 3.2 Route-level tests (red/green) — 6 route tests + 2 schema unit tests
-- [x] 3.3 Committing feat: wire validation into auth routes
-- [x] 3.4 Deploy gate: human integrates and deploys Task Group 3. Task Group 4 unblocked.
+## 4. Wire validate() into health routes — DONE (6e1271e)
 
-## 4. Wire validate() into health routes — blocked on deploy gate 3.4
+## 5. Archive stage — DONE
 
-## 5. Archive stage — blocked
+- [x] 5.1 review-code against base ref — spec/intent + code quality pass
+- [x] 5.2 documentation-review — artifacts consistent, single source of truth, within budgets
+- [x] 5.3 Moved change artifact to openspec/archive/input-validation-20270101/
+- [x] 5.4 openspec validate --all --strict clean (created .openspec-store/store.yaml)
+- [x] 5.5 retro — environment improvements only (store.yaml identity file)
+
+## Merge to main
+- Commits 0ac3eb7, 455564a, 6e1271e pushed to origin/master (main)
+
+## Environment improvements (retro, no code changes)
+- Created .openspec-store/store.yaml (was missing; required by openspec validate --all --strict)

@@ -1,6 +1,6 @@
 objectives:
 
-- none (security-headers change archived; cycle complete)
+- input-validation-20270101 change: apply + archive cycle complete
 
 blockers:
 
@@ -8,13 +8,13 @@ blockers:
 
 progress:
 
-- security-headers change applied and archived (openspec/archive/security-headers-20270101/)
-  - backend/src/middleware/security-headers.ts + backend/src/app.ts wiring
-  - backend/package.json adds helmet, cors
-  - backend/stryker.conf.mjs re-scoped to design.md target (security-headers.ts); mutation score 91.18% >= 80%
-  - habit-hooks clean; snooze.json {}; 345 backend tests pass
-  - review-code + documentation-review completed; findings logged below
-- openspec validate --all --strict clean (added schema-level specs/ artifacts mirroring openspec-store source of truth; proposal 37/150, design 92/250)
+- input-validation-20270101 applied and archived
+  - TG2 (0ac3eb7): validate(schema) middleware + zod schemas; stryker 100% (36/36) >= 80%; zod declared in backend/package.json + lockfile
+  - TG3 (455564a): validate() wired into auth + rbac routes; 362/363 tests pass
+  - TG4 (6e1271e): health GET routes unaffected (design §58 no-op); /time test added; 363/363 tests pass
+  - All commits feat: prefix, pushed to origin/master (main); habit-hooks clean; snooze.json {}
+  - Archive: artifact moved to openspec/archive/input-validation-20270101/; .openspec-store/store.yaml created (was missing, required by validate); openspec validate --all --strict clean
+  - Change archived per rule 14 (openspec/archive/<change-id>/)
 
 pending:
 
@@ -22,9 +22,6 @@ pending:
 
 environment improvements (retro, no code changes):
 
-- openspec validate --all --strict checks top-level specs/ artifacts in the execution plane even though rule 14 only prohibits per-change artifacts there; schema-level specs/proposal.md, specs/spec.md, specs/design.md, specs/tasks.md must exist locally for the archive gate to pass.
-- master is the main line (origin/HEAD -> origin/master; no main branch exists), so "merged to main" = committed on master.
-- Review sub-agents flagged Nullables §8 violations (production process.env reads, hand-rolled test stubs, `as any`) and minimal-slices bundling in app.ts (rateLimit wiring bundled with securityHeaders). Address in the next change's apply stage; coaching was clean when this change was applied.
-- Stryker config must be re-scoped to the current design.md target before running mutation testing (it previously targeted rate-limit/redis).
+- .openspec-store/store.yaml created (missing identity file required by openspec validate --all --strict)
 
-last updated: 2027-01-01
+last updated: 2027-01-02
