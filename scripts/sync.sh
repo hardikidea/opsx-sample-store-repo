@@ -3,25 +3,25 @@
 # app-repo/scripts/sync.sh
 #
 # Execution Plane sync script. Re-projects read-only OpenSpec artifacts from
-# openspec-store (store_ref) into app-repo and runs a drift self-test.
+# openspec-store (store_ref) into app-repo as relative symlinks (not copies).
 #
 # Usage:
 #   scripts/sync.sh [--check] [--store-ref SHA] [--store-repo URL]
 #
-#   (no args)   Re-project rules/, skills/, schemas/openspec-flux/ from
-#               openspec-store at store_ref (recorded in opencode-sync.lock.json).
+#   (no args)   Symlinks .opencode/rules, .opencode/skills,
+#               openspec/schemas/openspec-flux to openspec-store@store_ref.
 #               Requires OPENSPEC_SYNC=1 to overwrite projected paths.
-#   --check     Sets OPENSPEC_SYNC=1, re-projects from store_ref, and runs a
-#               drift self-test: after re-projection, the projected trees must
-#               match store_ref content exactly (no drift). Exits non-zero on
-#               drift or on invalid projected fixtures.
+#   --check     Sets OPENSPEC_SYNC=1, (re)creates symlinks, and runs a drift
+#               self-test: projected symlinks must resolve to the exact
+#               store_ref paths. Exits non-zero on drift or missing markers.
 #   --store-ref / --store-repo  Override the pinned store ref/url for this run.
 #
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-LOCK_FILE="$APP_ROOT/opencode-sync.lock.json"
+STORE_ROOT="${OPSPEC_STORE_ROOT:-"$APP_ROOT/../openspec-store"}"
+LOCK_FILE="$APP_ROOT/opencode-sync-lock.json"
 
 MODE="sync"
 STORE_REF=""
@@ -42,9 +42,11 @@ if [[ "$MODE" == "check" ]]; then
   export OPENSPEC_SYNC=1
 fi
 
-# Resolve pinned refs from opencode-sync.lock.json (no floating refs).
 if ! command -v jq >/dev/null 2>&1; then
   echo "error: jq is required" >&2; exit 1
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "error: python3 is required" >&2; exit 1
 fi
 
 STORE_REF="${STORE_REF:-$(jq -r '.store_ref' "$LOCK_FILE")}"
@@ -54,7 +56,6 @@ ARTIFACTS_ROOT="$(jq -r '.artifacts_root' "$LOCK_FILE")"
 if [[ -z "$STORE_REF" || "$STORE_REF" == "null" ]]; then
   echo "error: store_ref is not set in $LOCK_FILE" >&2; exit 1
 fi
-# Reject floating refs (must be a full SHA, 40 or 64 chars for SHA-1/SHA-256).
 if ! echo "$STORE_REF" | grep -E '^[0-9a-f]{40,64}$' >/dev/null; then
   echo "error: store_ref '$STORE_REF' is not a pinned SHA (no floating refs allowed)" >&2; exit 1
 fi
@@ -65,62 +66,86 @@ PROJECTIONS=(
   "openspec/schemas/openspec-flux|schemas/openspec-flux"
 )
 
+# Print a relative path from $1 (a path inside app-repo) to $2 (a path anywhere).
+relpath() {
+  python3 - "$1" "$2" <<'PY'
+import os, sys
+print(os.path.relpath(sys.argv[2], os.path.dirname(os.path.abspath(sys.argv[1]))))
+PY
+}
+
 reproject() {
-  # Re-project a path from a temporary checkout of openspec-store at store_ref.
+  # Symlink a projected path to the matching path in openspec-store@store_ref.
   local target="$1" src="$2"
   if [[ "${OPENSPEC_SYNC:-0}" != "1" ]]; then
     echo "refusing to write projected path '$target' without OPENSPEC_SYNC=1" >&2
     exit 1
   fi
-  local work
-  work="$(mktemp -d)"
-  if [[ -n "$STORE_REPO" ]]; then
-    git clone --quiet "$STORE_REPO" "$work/store" >/dev/null 2>&1 \
-      || { echo "error: could not clone $STORE_REPO" >&2; rm -rf "$work"; exit 1; }
-    (cd "$work/store" && git checkout -q "$STORE_REF" 2>/dev/null) \
-      || { echo "error: could not checkout $STORE_REF" >&2; rm -rf "$work"; exit 1; }
-  else
-    echo "error: STORE_REPO not configured; cannot re-project" >&2; rm -rf "$work"; exit 1
+
+  if [[ ! -d "$STORE_ROOT/.git" ]]; then
+    echo "error: openspec-store not found at $STORE_ROOT (set OPSPEC_STORE_ROOT)" >&2
+    exit 1
   fi
+
+  # Ensure openspec-store is checked out at the pinned store_ref.
+  local current
+  current="$(git -C "$STORE_ROOT" rev-parse HEAD 2>/dev/null || echo "")"
+  if [[ "$current" != "$STORE_REF" ]]; then
+    echo "checking out openspec-store to $STORE_REF ..."
+    (cd "$STORE_ROOT" && git checkout -q "$STORE_REF" 2>/dev/null) \
+      || { echo "error: could not checkout $STORE_REF in $STORE_ROOT" >&2; exit 1; }
+  fi
+
+  # Remove existing target (real dir, file, or stale symlink).
   rm -rf "$APP_ROOT/$target"
-  mkdir -p "$APP_ROOT/$target"
-  cp -r "$work/store/$src/." "$APP_ROOT/$target/"
-  find "$APP_ROOT/$target" -name .git -type d -prune -exec rm -rf {} + 2>/dev/null || true
-  rm -rf "$work"
-  echo "re-projected $target from openspec-store@$STORE_REF"
+
+  # Parent directory must exist for the symlink.
+  mkdir -p "$APP_ROOT/$(dirname "$target")"
+
+  # Create a relative symlink so the workspace stays movable.
+  local link_target
+  link_target="$(relpath "$APP_ROOT/$target" "$STORE_ROOT/$src")"
+  ln -s "$link_target" "$APP_ROOT/$target"
+  echo "re-projected $target -> openspec-store/$src (symlink: $link_target)"
 }
 
 drift_self_test() {
-  # Confirm projected trees match store_ref content exactly (no drift).
-  local work
-  work="$(mktemp -d)"
-  git clone --quiet "$STORE_REPO" "$work/store" >/dev/null 2>&1 \
-    || { echo "error: could not clone $STORE_REPO for drift self-test" >&2; rm -rf "$work"; exit 1; }
-  (cd "$work/store" && git checkout -q "$STORE_REF" 2>/dev/null) \
-    || { echo "error: could not checkout $STORE_REF for drift self-test" >&2; rm -rf "$work"; exit 1; }
-
+  # Confirm each projected path is a symlink pointing at the correct store path.
   local drift=0
+
   for entry in "${PROJECTIONS[@]}"; do
     local target="${entry%%|*}"
     local src="${entry##*|}"
-    local a b
-    a="$(cd "$APP_ROOT/$target" 2>/dev/null && find . -type f | sort | xargs sha256sum 2>/dev/null | sha256sum)" || true
-    b="$(cd "$work/store/$src" 2>/dev/null && find . -type f | sort | xargs sha256sum 2>/dev/null | sha256sum)" || true
-    if [[ "$a" != "$b" ]]; then
-      echo "DRIFT detected in $target (projected tree differs from openspec-store@$STORE_REF/$src)" >&2
+
+    if [[ ! -L "$APP_ROOT/$target" ]]; then
+      echo "DRIFT: $target is not a symlink" >&2
+      drift=1
+      continue
+    fi
+
+    local actual expected
+    actual="$(readlink "$APP_ROOT/$target")"
+    expected="$(relpath "$APP_ROOT/$target" "$STORE_ROOT/$src")"
+    if [[ "$actual" != "$expected" ]]; then
+      echo "DRIFT: $target -> $actual (expected -> $expected)" >&2
+      drift=1
+    fi
+
+    # Symlink must resolve (store file must exist).
+    if [[ ! -e "$APP_ROOT/$target" ]]; then
+      echo "DRIFT: $target is a broken symlink" >&2
       drift=1
     fi
   done
 
-  # .generated markers must be present on all projected files.
+  # .generated markers must be present on all projected files (grep follows symlinks).
   while IFS= read -r -d '' f; do
     if ! grep -q ".generated" "$f"; then
       echo "MISSING .generated marker: $f" >&2
       drift=1
     fi
-  done < <(find "$APP_ROOT/.opencode" "$APP_ROOT/openspec/schemas" -type f -print0 2>/dev/null)
+  done < <(find -L "$APP_ROOT/.opencode" "$APP_ROOT/openspec/schemas" -type f -print0 2>/dev/null)
 
-  rm -rf "$work"
   return $drift
 }
 
@@ -140,7 +165,7 @@ case "$MODE" in
     done
     echo "running drift self-test against openspec-store@$STORE_REF ..."
     if drift_self_test; then
-      echo "OK: no drift; projected trees match openspec-store@$STORE_REF"
+      echo "OK: no drift; projected symlinks match openspec-store@$STORE_REF"
     else
       echo "FAIL: drift detected or missing .generated markers" >&2
       exit 1
