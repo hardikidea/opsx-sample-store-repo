@@ -15,6 +15,7 @@ progress:
   - All commits feat: prefix, pushed to origin/master (main); habit-hooks clean; snooze.json {}
   - Archive: artifact moved to openspec/archive/input-validation-20270101/; .openspec-store/store.yaml created (was missing, required by validate); openspec validate --all --strict clean
   - Change archived per rule 14 (openspec/archive/<change-id>/)
+- openspec-flux-schema-20270101: per-change artifacts relocated from specs/ to openspec/changes/openspec-flux-schema-20270101/ (commit 90a347c); change.json added; internal path references updated; specs/ directory now empty
 
 pending:
 
