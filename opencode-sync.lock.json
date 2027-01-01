@@ -3,12 +3,20 @@
   "repo": "opsx-sample-store-repo",
   "plane": "execution",
   "store_repo": "openspec-store",
-  "store_ref": "36898631583389ce422b18dce4843087efc71b8c1dd0832d9f6644fd8ac121ff",
+  "store_ref": "2bbfed443f2d1d4ec204838ad14a857d7070cea505688b6a1753baad48fcb336",
   "store_url": "git@github.com:hardikidea/openspec-store.git",
   "artifacts_root": "artifacts/",
   "projections": [
-    { "from": "openspec-store/rules", "to": ".opencode/rules", "read_only": true },
-    { "from": "openspec-store/skills", "to": ".opencode/skills", "read_only": true },
+    {
+      "from": "openspec-store/rules",
+      "to": ".opencode/rules",
+      "read_only": true
+    },
+    {
+      "from": "openspec-store/skills",
+      "to": ".opencode/skills",
+      "read_only": true
+    },
     {
       "from": "openspec-store/schemas/openspec-flux",
       "to": "openspec/schemas/openspec-flux",
