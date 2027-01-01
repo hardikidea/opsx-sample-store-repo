@@ -1,6 +1,6 @@
 {
   "change-id": "security-headers-20270101",
-  "status": "proposed",
+  "status": "applied",
   "capability": "security-headers",
   "plane": "execution",
   "repo": "app-repo",

@@ -74,7 +74,7 @@ rateLimit() ─────────► Rate limiting
 - Runner: stryker (see backend/stryker.conf.mjs)
 - Threshold: 80% mutants killed
 - Mutants written: during apply stage (TDD red/green/refactor)
-- Result: pending (apply stage)
+- Result: passed at 2027-01-01 (91.18% ≥ 80%, `backend/src/middleware/security-headers.ts`)
 
 ## UI/design pages (lazy ui-ux-pro-max)
 
@@ -82,8 +82,8 @@ rateLimit() ─────────► Rate limiting
 - ui-ux-pro-max: not required
 
 ## Coaching
-- habit-hooks: clean at <date> (apply stage)
-- habit-hooks-review (fresh sub-agent): clean at <date> (apply stage)
+- habit-hooks: clean at 2027-01-01 (apply stage)
+- habit-hooks-review (fresh sub-agent): clean at 2027-01-01 (apply stage)
 
 ## Approval
 - Control plane PR: pending
