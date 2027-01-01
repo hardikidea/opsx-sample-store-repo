@@ -1,4 +1,4 @@
-# JWT Authentication Specification
+# Authorization / RBAC Specification
 
 ## Status
 
@@ -10,146 +10,136 @@ specified
 
 ## Purpose
 
-Define the public contracts and interfaces for JWT authentication: issue/verify/rotate tokens, register users, authenticate with password + optional MFA, reset passwords, and enforce RBAC on routes.
+Define the public contracts and interfaces for role-based access control: roles, permissions, user-role assignments, user-permission assignments, JWT-embedded authorization, and six middleware guards.
 
 ## Requirements
 
-### Requirement: issue access and refresh tokens on login
+### Requirement: manage roles (CRUD)
 
-The system SHALL issue a signed JWT access token (8h lifetime) and a refresh token (1-day max) upon successful password authentication.
+The system SHALL create, read, update, and delete roles. A role bundles permissions.
 
-#### Scenario: Happy path — valid credentials
+#### Scenario: Happy path — create a role
 
-- **GIVEN** a registered user with correct email and password
-- **WHEN** POST /auth/login with valid credentials
-- **THEN** response includes accessToken and refreshToken
-- **AND** accessToken is a signed JWT expiring in 8 hours
+- **GIVEN** a valid role name and permission set
+- **WHEN** POST /rbac/roles with { name, permissions }
+- **THEN** HTTP 201 with the created role and its permissions
 
-#### Scenario: Edge case — MFA required user without MFA code
+#### Scenario: Failure case — duplicate role name
 
-- **GIVEN** a user with MFA enrolled and enforced
-- **WHEN** POST /auth/login with valid credentials but no MFA code
-- **THEN** response indicates mfaRequired with no accessToken issued
-- **AND** no session is established
+- **GIVEN** a role name already exists
+- **WHEN** POST /rbac/roles with that name
+- **THEN** HTTP 409 with error "role already exists"
 
-#### Scenario: Failure case — invalid credentials
+### Requirement: manage permissions (CRUD)
 
-- **GIVEN** an unregistered email or wrong password
-- **WHEN** POST /auth/login is attempted
-- **THEN** HTTP 401 with error "invalid credentials"
-- **AND** no tokens are issued
+The system SHALL create, read, update, and delete permissions. A permission key is `resource:action`, optionally wildcard (`admin:*`) or resource-scoped (`orders:read:order-123`).
 
-### Requirement: rotate refresh token on each use
+#### Scenario: Happy path — create a permission
 
-The system SHALL issue a new refresh token on each successful refresh and revoke the previous one.
+- **GIVEN** a unique permission key
+- **WHEN** POST /rbac/permissions with { key, resource, action, scope? }
+- **THEN** HTTP 201 with the created permission
 
-#### Scenario: Happy path — valid refresh token
+#### Scenario: Failure case — duplicate permission key
 
-- **GIVEN** a valid unexpired refresh token
-- **WHEN** POST /auth/refresh with that token
-- **THEN** response includes new accessToken and new refreshToken
-- **AND** previous refresh token is revoked
+- **GIVEN** a permission key already exists
+- **WHEN** POST /rbac/permissions with that key
+- **THEN** HTTP 409 with error "permission already exists"
 
-#### Scenario: Failure case — reused refresh token
+### Requirement: assign roles to users
 
-- **GIVEN** a refresh token already used once
-- **WHEN** POST /auth/refresh with that token again
-- **THEN** HTTP 401 with error "token revoked"
-- **AND** entire token family is revoked
+The system SHALL assign and revoke roles on a user. A user may hold multiple roles.
 
-#### Scenario: Failure case — expired refresh token (past 1 day)
+#### Scenario: Happy path — assign a role to a user
 
-- **GIVEN** a refresh token older than 1 day
-- **WHEN** POST /auth/refresh is attempted
-- **THEN** HTTP 401 with error "refresh token expired"
-- **AND** client must re-authenticate with password
+- **GIVEN** a user and a role
+- **WHEN** POST /rbac/users/{userId}/roles with { roleId }
+- **THEN** HTTP 200 and the user's roles include the role
 
-### Requirement: register a new user
+#### Scenario: Failure case — unknown role
 
-The system SHALL create a user record with hashed password and optional MFA enrollment.
+- **GIVEN** a roleId that does not exist
+- **WHEN** POST /rbac/users/{userId}/roles with that roleId
+- **THEN** HTTP 404 with error "role not found"
 
-#### Scenario: Happy path — new unique email
+### Requirement: grant direct permissions to users
 
-- **GIVEN** a unique email and strong password
-- **WHEN** POST /auth/register with valid payload
-- **THEN** HTTP 201 with user id and email (no password hash returned)
-- **AND** password is hashed with Argon2id before storage
+The system SHALL grant and revoke direct user-level permissions in addition to role-based permissions.
 
-#### Scenario: Failure case — duplicate email
+#### Scenario: Happy path — grant a direct permission
 
-- **GIVEN** an email already registered
-- **WHEN** POST /auth/register with that email
-- **THEN** HTTP 409 with error "email already registered"
-- **AND** no user record is created or modified
+- **GIVEN** a user and a permission
+- **WHEN** POST /rbac/users/{userId}/permissions with { permissionId }
+- **THEN** HTTP 200 and the user's direct permissions include the permission
 
-### Requirement: password reset
+### Requirement: embed roles and permissions in JWT
 
-The system SHALL issue a single-use, time-limited reset token delivered out of band.
+The system SHALL embed the user's roles and resolved permissions in the JWT at issue time (login, refresh, register).
 
-#### Scenario: Happy path — valid reset flow
+#### Scenario: Happy path — token carries roles and permissions
 
-- **GIVEN** a registered email
-- **WHEN** POST /auth/password-reset/request with that email
-- **THEN** a reset token is generated (15-minute expiry, single-use)
-- **AND** all existing sessions and refresh tokens for that user are revoked
+- **GIVEN** a user with roles and permissions
+- **WHEN** the user logs in
+- **THEN** the access token payload contains `roles` and `permissions` arrays
 
-#### Scenario: Failure case — expired or used reset token
+### Requirement: enforce authorization via middleware guards
 
-- **GIVEN** a reset token past 15 minutes or already used
-- **WHEN** POST /auth/password-reset/confirm with that token
-- **THEN** HTTP 401 with error "reset token invalid or expired"
-- **AND** password is not changed
+The system SHALL restrict route access using six middleware guards.
 
-### Requirement: MFA enroll and verify
+#### Scenario: requirePermission grants/denies
 
-The system SHALL support TOTP-based MFA enrollment and per-route MFA enforcement.
+- **GIVEN** a JWT with permission `orders:read`
+- **WHEN** requirePermission(`orders:read`) guards a route
+- **THEN** access is granted; a JWT lacking it receives HTTP 403
 
-#### Scenario: Happy path — enroll MFA
+#### Scenario: requirePermissions (all-of)
 
-- **GIVEN** an authenticated user without MFA
-- **WHEN** POST /auth/mfa/enroll with valid TOTP setup
-- **THEN** MFA secret is stored encrypted and recovery codes are issued
-- **AND** user.mfa_enrolled is set to true
+- **GIVEN** a JWT with `orders:read` and `orders:write`
+- **WHEN** requirePermissions([`orders:read`, `orders:write`]) guards a route
+- **THEN** access is granted; missing any one receives HTTP 403
 
-#### Scenario: Failure case — invalid TOTP code
+#### Scenario: requireAnyPermission (any-of)
 
-- **GIVEN** an MFA enrollment or verification attempt
-- **WHEN** an incorrect TOTP code is submitted
-- **THEN** HTTP 401 with error "invalid MFA code"
-- **AND** after 5 failures, MFA is locked for 15 minutes
+- **GIVEN** a JWT with `orders:read` only
+- **WHEN** requireAnyPermission([`admin:*`, `orders:read`]) guards a route
+- **THEN** access is granted; matching none receives HTTP 403
 
-### Requirement: enforce RBAC on protected routes
+#### Scenario: requireRole / requireAnyRole / requireAllRoles
 
-The system SHALL restrict route access based on the user's role claim in the JWT.
-
-#### Scenario: Constraint enforced — role-based access
-
-- **GIVEN** a JWT with role claim "admin"
-- **WHEN** a GET /admin-only route is called with that token
-- **THEN** access is granted
-- **AND** a JWT with role claim "user" receives HTTP 403
+- **GIVEN** a JWT with roles [`user`, `editor`]
+- **WHEN** requireAnyRole([`admin`, `editor`]) guards a route
+- **THEN** access is granted; roles [`user`] alone receives HTTP 403
 
 ## Contracts / interfaces
 
-- `POST /auth/register` — body: { email, password }; response: { user: { id, email } }
-- `POST /auth/login` — body: { email, password, mfaCode? }; response: { accessToken, refreshToken, mfaRequired? }
-- `POST /auth/refresh` — body: { refreshToken }; response: { accessToken, refreshToken }
-- `POST /auth/password-reset/request` — body: { email }; response: { ok }
-- `POST /auth/password-reset/confirm` — body: { token, newPassword }; response: { ok }
-- `POST /auth/mfa/enroll` — body: { totpCode }; response: { recoveryCodes }
-- `POST /auth/mfa/verify` — body: { totpCode }; response: { ok }
-- `GET /auth/me` — requires valid accessToken; response: { user: { id, email, role, mfaEnrolled } }
-- Middleware `requireAuth` — validates Bearer JWT, attaches user to request
-- Middleware `requireRole(roles)` — checks user role against allowed list
-- Middleware `requireMfa` — checks user.mfaVerified flag for MFA-enforced routes
+- Middleware `requirePermission(permission: string)` — 403 unless the user's resolved permissions include it (wildcard and resource-scoped matching apply)
+- Middleware `requirePermissions(permissions: string[])` — 403 unless all are present
+- Middleware `requireAnyPermission(permissions: string[])` — 403 unless at least one is present
+- Middleware `requireRole(role: string)` — 403 unless the user holds the role
+- Middleware `requireAnyRole(roles: string[])` — 403 unless the user holds at least one
+- Middleware `requireAllRoles(roles: string[])` — 403 unless the user holds all
+- `POST /rbac/roles` — body { name, description?, permissionIds? }; response { role }
+- `GET /rbac/roles` — response { roles: [role] }
+- `GET /rbac/roles/:id` — response { role }
+- `PATCH /rbac/roles/:id` — body { name?, description?, permissionIds? }; response { role }
+- `DELETE /rbac/roles/:id` — response { ok }
+- `POST /rbac/permissions` — body { key, resource, action, scope?, description? }; response { permission }
+- `GET /rbac/permissions` — response { permissions: [permission] }
+- `POST /rbac/users/:userId/roles` — body { roleId }; response { roles }
+- `DELETE /rbac/users/:userId/roles/:roleId` — response { ok }
+- `POST /rbac/users/:userId/permissions` — body { permissionId }; response { permissions }
+- `DELETE /rbac/users/:userId/permissions/:permissionId` — response { ok }
+- `GET /auth/me` — response { user: { id, email, roles, permissions, mfaEnrolled } }
+- JWT payload: { sub, roles: string[], permissions: string[], mfaVerified? }
+- Permission matching: exact key, wildcard `resource:*`, resource-scoped `resource:action:scope`
 
 ## Out of scope
 
 - Email delivery implementation (interface only)
 - Social login / OAuth providers
 - HTTP-only cookie transport
-- Frontend UI components
 - Session-based auth
+- Resource-scoped enforcement at the data-layer (row-level filtering)
 
 ## Links
 

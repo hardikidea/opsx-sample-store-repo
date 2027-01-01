@@ -1,4 +1,4 @@
-# Proposal: JWT authentication
+# Proposal: Authorization / RBAC — role and permission model
 
 ## Status
 
@@ -6,20 +6,20 @@ proposed
 
 ## One-line summary
 
-Add JWT authentication with access tokens (8h), rotated refresh tokens (1-day max), registration, login, password reset, MFA, and RBAC to the Express backend.
+Add a role and permission model (RBAC) to the Express backend: multiple roles per user, direct user-level permissions, resource:action/wildcard/resource-scoped permissions, JWT-embedded authorization, six middleware guards, full CRUD management API, Prisma + MySQL data model, and default roles (admin, user, viewer).
 
 ## Problem
 
-The backend has no authentication. Every route is public. Users cannot register, log in, or be authorized. A JWT-based auth layer is the first security capability.
+The backend enforces single-role RBAC only (`User.role` string, `requireRole`). There is no permission model, no fine-grained authorization, no way to grant resource-scoped or wildcard permissions, and no management API for roles, permissions, or user assignments.
 
 ## Proposed change
 
-Create `src/auth/` with controllers, routes, services, and middleware for: user registration, login (issue access + refresh tokens), refresh token rotation, password reset, MFA enroll/verify, and RBAC route guards. Users and tokens stored in PostgreSQL via Prisma. Passwords hashed with Argon2id. MFA via TOTP. All clients use Bearer tokens. HTTPS enforced in production.
+Extend `src/auth/` with role, permission, user-role, and user-permission repositories and services; embed roles and permissions in the JWT at issue time; add six middleware guards (`requirePermission`, `requirePermissions`, `requireAnyPermission`, `requireRole`, `requireAnyRole`, `requireAllRoles`); add a full CRUD management API for roles, permissions, and user assignments; migrate the data store to Prisma + MySQL; retrofit `/admin` and `/me` to the permission model; seed default roles (admin `*:*`, user `profile:read`/`profile:write`, viewer `profile:read`).
 
 ## Scope (in / out)
 
-- In: `src/auth/` (controllers, routes, services, middleware), Prisma schema additions (User, RefreshToken, MfaSecret), vitest tests written first.
-- Out: email delivery provider (interface only), social login, session cookies, frontend UI.
+- In: Prisma schema (Role, Permission, RolePermission, UserRole, UserPermission), `src/auth/` services/repositories/middleware/controllers/routes, vitest tests, Prisma migration, default role/permission seed, frontend protected routes + RBAC UI, Terraform MySQL/IAM provisioning.
+- Out: email delivery provider, social login, session cookies, frontend beyond RBAC UI.
 
 ## Budgets
 

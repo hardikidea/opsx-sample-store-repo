@@ -12,9 +12,6 @@ export class InMemoryPermissionRepository implements PermissionRepository {
     scope?: string,
     description?: string,
   ): Promise<Permission> {
-    if (this.byKey.has(key)) {
-      throw new Error("permission already exists");
-    }
     const id = randomUUID();
     const perm: Permission = {
       id,

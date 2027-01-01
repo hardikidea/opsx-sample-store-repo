@@ -81,6 +81,7 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requirePermission("orders:read")(req, res, next);
       expect(res.statusCode).toBe(401);
+      expect(res.body.error).toBe("authentication required");
     });
 
     it("grants super-wildcard *:* for any permission", () => {
@@ -155,6 +156,7 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requirePermissions(["orders:read", "orders:delete"])(req, res, next);
       expect(res.statusCode).toBe(403);
+      expect(res.body.error).toBe("forbidden");
       expect(next.called).toBe(false);
     });
 
@@ -172,6 +174,7 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requirePermissions(["orders:read"])(req, res, next);
       expect(res.statusCode).toBe(401);
+      expect(res.body.error).toBe("authentication required");
       expect(next.called).toBe(false);
     });
 
@@ -250,6 +253,7 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requireAnyPermission(["orders:write", "admin:*"])(req, res, next);
       expect(res.statusCode).toBe(403);
+      expect(res.body.error).toBe("forbidden");
       expect(next.called).toBe(false);
     });
 
@@ -268,6 +272,7 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requireAnyPermission(["orders:read"])(req, res, next);
       expect(res.statusCode).toBe(401);
+      expect(res.body.error).toBe("authentication required");
       expect(next.called).toBe(false);
     });
   });
@@ -333,6 +338,7 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requireAnyRole(["admin", "editor"])(req, res, next);
       expect(res.statusCode).toBe(403);
+      expect(res.body.error).toBe("forbidden");
       expect(next.called).toBe(false);
     });
 
@@ -351,6 +357,7 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requireAnyRole(["admin"])(req, res, next);
       expect(res.statusCode).toBe(401);
+      expect(res.body.error).toBe("authentication required");
       expect(next.called).toBe(false);
     });
   });
@@ -380,6 +387,7 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requireAllRoles(["editor", "admin"])(req, res, next);
       expect(res.statusCode).toBe(403);
+      expect(res.body.error).toBe("forbidden");
       expect(next.called).toBe(false);
     });
 
@@ -406,6 +414,7 @@ describe("rbac middleware guards", () => {
       const next = fakeNext();
       requireAllRoles(["editor"])(req, res, next);
       expect(res.statusCode).toBe(401);
+      expect(res.body.error).toBe("authentication required");
       expect(next.called).toBe(false);
     });
   });

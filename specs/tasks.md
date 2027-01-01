@@ -1,4 +1,4 @@
-# Tasks: JWT authentication
+# Tasks: Authorization / RBAC — role and permission model
 
 ## Status
 
@@ -6,60 +6,72 @@ planned
 
 ## Source
 
+- proposal.md: specs/proposal.md (approved)
 - spec.md: specs/spec.md (approved)
 - design.md: specs/design.md (approved)
 
 Acceptance criteria (one automated test per criterion):
 
-- [x] AC1: login with valid credentials issues accessToken + refreshToken — Verify: vitest `auth.login.issues-tokens` passes — commit 402b6bf
-- [x] AC2: login without MFA code for MFA-enforced user returns mfaRequired — Verify: vitest `auth.login.mfa-required` passes — commit de8382b
-- [x] AC3: invalid credentials return HTTP 401, no tokens issued — Verify: vitest `auth.login.invalid-credentials` passes — commit de8382b
-- [x] AC4: valid refresh token rotates to new accessToken + refreshToken — Verify: vitest `auth.refresh.rotates-token` passes — commit 402b6bf
-- [x] AC5: reused refresh token revokes entire family, returns HTTP 401 — Verify: vitest `auth.refresh.revoked-family` passes — commit 402b6bf
-- [x] AC6: refresh token past 1 day returns HTTP 401, requires re-auth — Verify: vitest `auth.refresh.expired-token` passes — commit de8382b
-- [x] AC7: registration with unique email creates user with Argon2id hash — Verify: vitest `auth.register.unique-email` passes — commit 402b6bf
-- [x] AC8: duplicate email registration returns HTTP 409 — Verify: vitest `auth.register.duplicate-email` passes — commit 402b6bf
-- [x] AC9: password reset request issues single-use 15-minute token — Verify: vitest `auth.reset.request-issues-token` passes — commit 402b6bf
-- [x] AC10: expired/used reset token returns HTTP 401, password unchanged — Verify: vitest `auth.confirm.invalid-token` passes — commit 402b6bf
-- [x] AC11: MFA enroll stores secret and issues recovery codes — Verify: vitest `auth.mfa.enroll` passes — commit 402b6bf
-- [x] AC12: invalid TOTP code returns HTTP 401, lockout after 5 failures — Verify: vitest `auth.mfa.invalid-code-lockout` passes — commit de8382b
-- [x] AC13: requireAuth middleware rejects missing/invalid Bearer token — Verify: vitest `auth.middleware.require-auth` passes — commit de8382b
-- [x] AC14: requireRole middleware grants admin, denies user on admin route — Verify: vitest `auth.middleware.require-role` passes — commit de8382b
-- [x] AC15: requireMfa middleware blocks unverified MFA user — Verify: vitest `auth.middleware.require-mfa` passes — commit de8382b
-- [x] AC16: password reset revokes all existing sessions/refresh tokens — Verify: vitest `auth.reset.revokes-sessions` passes — commit 402b6bf
-- [x] AC17: app fails to start in production without FORCE_HTTPS — Verify: vitest `auth.https.production-guard` passes — commit d87ba08
+- [ ] AC1: create role returns HTTP 201 with role + permissions — Verify: vitest `rbac.roles.create` passes
+- [ ] AC2: duplicate role name returns HTTP 409 — Verify: vitest `rbac.roles.duplicate` passes
+- [ ] AC3: create permission returns HTTP 201 — Verify: vitest `rbac.permissions.create` passes
+- [ ] AC4: duplicate permission key returns HTTP 409 — Verify: vitest `rbac.permissions.duplicate` passes
+- [ ] AC5: assign role to user returns HTTP 200, user holds role — Verify: vitest `rbac.user-roles.assign` passes
+- [ ] AC6: unknown role returns HTTP 404 — Verify: vitest `rbac.user-roles.unknown-role` passes
+- [ ] AC7: grant direct permission to user returns HTTP 200 — Verify: vitest `rbac.user-permissions.grant` passes
+- [ ] AC8: JWT carries roles and permissions arrays on login — Verify: vitest `rbac.jwt.carries-roles-permissions` passes
+- [ ] AC9: requirePermission grants matching permission, denies otherwise — Verify: vitest `rbac.middleware.require-permission` passes
+- [ ] AC10: requirePermissions (all-of) grants when all present — Verify: vitest `rbac.middleware.require-permissions` passes
+- [ ] AC11: requireAnyPermission (any-of) grants when one matches — Verify: vitest `rbac.middleware.require-any-permission` passes
+- [ ] AC12: requireAnyRole grants when any role matches — Verify: vitest `rbac.middleware.require-any-role` passes
+- [ ] AC13: requireAllRoles grants only when all roles match — Verify: vitest `rbac.middleware.require-all-roles` passes
+- [ ] AC14: wildcard permission `admin:*` matches all actions — Verify: vitest `rbac.matching.wildcard` passes
+- [ ] AC15: resource-scoped `orders:read:order-123` matches scoped request — Verify: vitest `rbac.matching.scoped` passes
+- [ ] AC16: /admin and /me retrofitted to permission model — Verify: vitest `rbac.routes.admin-me` passes
+- [ ] AC17: default roles seeded (admin `*:*`, user `profile:read`/`profile:write`, viewer `profile:read`) — Verify: vitest `rbac.seed.defaults` passes
+- [ ] AC18: allow-wins precedence across multiple roles + direct perms — Verify: vitest `rbac.precedence.allow-wins` passes
 
-## 1. Foundation & Interfaces
+## 1. Foundation & Data Model
 
-- [ ] 1.1 Add Prisma models: User, RefreshToken, MfaSecret — Verify: `prisma migrate dev` creates tables
-- [ ] 1.2 Configure environment variables (JWT_SECRET, FORCE_HTTPS, ARGON2_COST) — Verify: `tsc --noEmit` passes, env validation loads
-- [ ] 1.3 Scaffold `src/auth/` directory structure (routes, controllers, services, middleware, **tests**) — Verify: `ls src/auth/` matches design file list
+- [ ] 1.1 Add Prisma models: Role, Permission, RolePermission, UserRole, UserPermission; extend User — Verify: `prisma migrate dev` creates tables — prerequisite: none
+- [ ] 1.2 Configure DATABASE_URL and Prisma client — Verify: `tsc --noEmit` passes, Prisma client generates — prerequisite: 1.1
+- [ ] 1.3 Seed default roles and permissions — Verify: seed script inserts admin/user/viewer roles — prerequisite: 1.2
 
-## 2. Core Behavior & Tests (TDD red first)
+## 2. RBAC Core (TDD red first)
 
-- [ ] 2.1 Write failing test for token service issue/verify/rotate — Verify: test fails before implementation (red)
-- [ ] 2.2 Implement token service: JWT sign/verify, refresh token hash, rotation — Verify: token service tests pass (green)
-- [ ] 2.3 Write failing test for user service register/login/password reset — Verify: test fails before implementation (red)
-- [ ] 2.4 Implement user service: Argon2id hash, validate password, reset flow — Verify: user service tests pass (green)
-- [ ] 2.5 Write failing test for MFA service enroll/verify/lockout — Verify: test fails before implementation (red)
-- [ ] 2.6 Implement MFA service: TOTP secret, verify, recovery codes, failed count — Verify: MFA service tests pass (green)
-- [ ] 2.7 Write failing test for auth controllers (register, login, refresh, reset, me) — Verify: test fails before implementation (red)
-- [ ] 2.8 Implement auth controllers with route wiring — Verify: controller tests pass (green)
-- [ ] 2.9 Write failing test for middleware: requireAuth, requireRole, requireMfa — Verify: test fails before implementation (red)
-- [ ] 2.10 Implement middleware: Bearer validation, role check, MFA flag check — Verify: middleware tests pass (green)
-- [x] 2.11 Add edge-case and error-handling tests from spec.md scenarios — Verify: negative/boundary tests pass — commit de8382b
+- [ ] 2.1 Write failing tests for role repository + service CRUD — Verify: red — prerequisite: 1.2
+- [ ] 2.2 Implement role service CRUD — Verify: green — prerequisite: 2.1
+- [ ] 2.3 Write failing tests for permission repository + service CRUD — Verify: red — prerequisite: 2.2
+- [ ] 2.4 Implement permission service CRUD — Verify: green — prerequisite: 2.3
+- [ ] 2.5 Write failing tests for permission resolver (roles + direct perms aggregation) — Verify: red — prerequisite: 2.4
+- [ ] 2.6 Implement permission resolver — Verify: green — prerequisite: 2.5
+- [ ] 2.7 Write failing tests for user-role and user-permission assignment services — Verify: red — prerequisite: 2.6
+- [ ] 2.8 Implement assignment services — Verify: green — prerequisite: 2.7
+- [ ] 2.9 Write failing tests for all six middleware guards — Verify: red — prerequisite: 2.8
+- [ ] 2.10 Implement middleware guards — Verify: green — prerequisite: 2.9
+- [ ] 2.11 Write failing tests for RBAC controllers and /rbac routes — Verify: red — prerequisite: 2.10
+- [ ] 2.12 Implement RBAC controllers and route wiring — Verify: green — prerequisite: 2.11
+- [ ] 2.13 Retrofit /admin and /me to permission model — Verify: green — prerequisite: 2.12
+- [ ] 2.14 Update JWT issuance to embed roles + permissions — Verify: green — prerequisite: 2.13
 
-## 3. Verification & Gates
+## 3. Frontend & Infra
 
-- [x] 3.1 Verify all spec.md acceptance criteria against implementation — Verify: full vitest suite passes — commit de8382b
-- [x] 3.2 Run habit-hooks check — Verify: `habit-hooks check` clean — commit de8382b
-- [x] 3.3 Run mutation testing (stryker ≥80%) on design.md targets — Verify: mutants killed at threshold — commit de8382b
-- [x] 3.4 HTTPS production guard verified — Verify: app fails to start without FORCE_HTTPS in production — commit d87ba08
-- [x] 3.5 Commit with semantic-commits prefix — Verify: `git log --oneline -1` shows `feat(auth):` prefix — commit de8382b
+- [ ] 3.1 Add frontend protected routes + RBAC UI — Verify: React tests pass — prerequisite: 2.12
+- [ ] 3.2 Add Terraform MySQL + IAM provisioning — Verify: `terraform plan` clean — prerequisite: 1.2
+
+## 4. Verification & Gates
+
+- [ ] 4.1 Verify all acceptance criteria against implementation — Verify: full vitest suite passes — prerequisite: 2.14, 3.1, 3.2
+- [ ] 4.2 Run habit-hooks check — Verify: `habit-hooks check` clean — prerequisite: 4.1
+- [ ] 4.3 Run mutation testing (stryker ≥80%) on design.md targets — Verify: mutants killed at threshold — prerequisite: 4.1
+- [ ] 4.4 HTTPS production guard verified — Verify: app fails to start without FORCE_HTTPS — prerequisite: 2.14
+- [ ] 4.5 Commit with semantic-commits prefix — Verify: `git log --oneline -1` shows `feat(rbac):` prefix — prerequisite: 4.3
 
 ## Deploy gates
 
 - Prisma migration applied before deploy
+- Default roles/permissions seeded
+- DATABASE_URL set in production env
 - JWT_SECRET set in production env
 - FORCE_HTTPS set in production env
 - All acceptance criteria tests green

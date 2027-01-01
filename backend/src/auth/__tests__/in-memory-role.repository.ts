@@ -6,9 +6,6 @@ export class InMemoryRoleRepository implements RoleRepository {
   private byName: Map<string, string> = new Map();
 
   async create(name: string, description?: string): Promise<Role> {
-    if (this.byName.has(name)) {
-      throw new Error("role already exists");
-    }
     const id = randomUUID();
     const role: Role = { id, name, ...(description ? { description } : {}) };
     this.roles.set(id, role);

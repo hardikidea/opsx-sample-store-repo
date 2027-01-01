@@ -96,6 +96,12 @@ describe("role service (RBAC CRUD)", () => {
     ).rejects.toThrow("role already exists");
   });
 
+  it("updates with the same name succeeds (no duplicate)", async () => {
+    const created = await service.createRole("admin", "Full access");
+    const updated = await service.updateRole(created.id, { name: "admin" });
+    expect(updated.name).toBe("admin");
+  });
+
   it("throws when deleting an unknown role", async () => {
     await expect(service.deleteRole("unknown-id")).rejects.toThrow(
       "role not found",
