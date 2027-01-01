@@ -3,7 +3,8 @@
 # app-repo/scripts/promote.sh
 #
 # Copy only approved specs/ or rules/ deltas to a branch in openspec-store,
-# ready for a PR. NEVER copies artifacts/ (control plane is artifact-free).
+# ready for a PR. NEVER copies artifacts/ or openspec/ (control plane is
+# artifact-free, openspec/ is read-only projection).
 #
 # Usage:
 #   scripts/promote.sh --from <delta-path> --change-id <id> [--message <msg>]
@@ -47,12 +48,12 @@ fi
 DELTA_PATH="${DELTA_PATH#/}"
 DELTA_PATH="${DELTA_PATH%/}"
 
-# Guard: only specs/ or rules/ deltas may be promoted; NEVER artifacts/.
+# Guard: only specs/ or rules/ deltas may be promoted; NEVER artifacts/ or openspec/.
 case "$DELTA_PATH" in
   specs/*)   TARGET_SUBDIR="specs" ;;
   rules/*)   TARGET_SUBDIR="rules" ;;
-  artifacts/*|*/artifacts/*|artifacts)
-    echo "error: refusing to promote artifacts/ ($DELTA_PATH) — control plane is artifact-free" >&2
+  artifacts/*|*/artifacts/*|artifacts|openspec/*|*/openspec/*|openspec)
+    echo "error: refusing to promote $DELTA_PATH — control plane is artifact-free and openspec/ is read-only projection" >&2
     exit 3 ;;
   *)
     echo "error: --from must be under specs/ or rules/ (got '$DELTA_PATH')" >&2
