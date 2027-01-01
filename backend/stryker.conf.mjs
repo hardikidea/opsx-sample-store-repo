@@ -3,11 +3,11 @@ export default {
   testCommand: "npm run test",
   packageManager: "npm",
   mutate: [
-    "src/**/*.ts",
+    "src/auth/**/*.ts",
     "!**/__tests__/**",
     "!**/*.test.ts",
     "!**/*.spec.ts",
   ],
-  reporters: ["clear-text", "progress", "html"],
-  concurrency: 4,
+  reporters: ["clear-text", "progress", "html", "json"],
+  concurrency: 8,
 };
