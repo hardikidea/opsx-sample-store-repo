@@ -26,7 +26,7 @@ Test-first is mandatory on every `apply` stage. No exceptions.
 - No production code without a failing test first.
 - Each task is its own green commit; never split red and green into separate commits.
 - A change is not complete until its tests are green and the mutation-testing
-  gate (section 4) passes for `design.md` targets.
+  gate (section 3) passes for `design.md` targets.
 
 Tests live at seams (public interfaces), never against internals. See the
 synced `mattpocock` TDD skill (`skills/mattpocock/tdd/SKILL.md`) and mandatory nullables skill (`skills/import/nullables/SKILL.md`).
@@ -79,23 +79,38 @@ habit-hooks is the primary structural coach and runs before any reviewer:
 
 ## 7. Lazy skill gating
 
-Skills are loaded lazily, never up front. All skills are nullable — none are
-mandated, none are required, and every skill is ask-gated by default. A stage's
-governing rules may require specific skills; such a requirement overrides the
-default nullable stance for that skill within that stage only.
+Skills are loaded lazily, never up front. All skills are ask-gated by default
+and none are loaded up front.
 
 - Only gate the skills a stage actually needs (see `openspec/config.yaml`
   `skillsScope: project` and `opencode.jsonc` skill gates).
-- Skills are optional and nullable; a stage may run with zero skills loaded.
+- Skills are optional; a stage may run with zero skills loaded.
 - When a skill is loaded, it is lazy-loaded and `ask`-gated — never loaded up front.
 - `ui-ux-pro-max`, `frontend-design`, `wireframing`, `user-flow-mapping`,
   `accessibility-testing`, `logo-design`, `architecture`, `domain-slices`,
-  `react-testing`, `agent-coding-standards` are all nullable and ask-gated.
+  `react-testing`, `agent-coding-standards` are all ask-gated.
 - Coaching/review: `habit-hooks` then a fresh `habit-hooks-review` sub-agent in
   `apply`.
 - Cross-cutting review skills (`scott-cc/*`, `superpowers/*`) are `ask`-gated.
 
-## 8. No edits inside projected paths
+## 8. Mandatory nullables skill
+
+The nullables skill (`skills/import/nullables/SKILL.md`) is mandated for every
+`apply` stage that writes implementation code touching external I/O (HTTP,
+files, databases, clocks, random numbers, secrets). It is not optional for
+`design.md` targets.
+
+- Tests for new I/O-bound code must use Nullables (`create()`/`createNull()`)
+  with embedded stubs living in production code — never mock libraries, never
+  `vi.mock`, never stubs defined in test files.
+- Every infrastructure wrapper exposed to tests must provide `create()` and
+  `createNull()` factory methods, introduced test-first.
+- Assert state/output, not interaction; keep tests narrow, sociable,
+  state-based.
+- Any new production code in an `apply` stage that touches external I/O must
+  be refactored to Nullables before the habit-hooks and mutation gates pass.
+
+## 9. No edits inside projected paths
 
 - `.opencode/`, `openspec/`, and any other projection copied from
   `openspec-store` are read-only in `app-repo`.
@@ -104,29 +119,29 @@ default nullable stance for that skill within that stage only.
 - Direct edits inside projected paths in `app-repo` are blocked by the
   pre-commit guard unless `OPENSPEC_SYNC=1` is set.
 
-## 9. Enforcement
+## 10. Enforcement
 
 - CI: `.github/workflows/drift-check.yml` runs `scripts/sync.sh --check` and
-  fails on diff in `.opencode`, `openspec`, or `opencode-sync.lock.json`.
+  fails on diff in `.opencode`, `openspec`, or `opencode-sync-lock.json`.
 - Pre-commit: `.githooks/pre-commit` blocks edits to projected paths and runs
   `habit-hooks` if installed.
 - No `artifacts/` directory may exist in `openspec-store` (control plane is
   artifact-free).
 
-## 10. One question at a time
+## 11. One question at a time
 
 During explore and clarification, ask one question at a time. Do not batch
 multiple questions in a single turn. Wait for the user's answer before asking
 the next.
 
-## 11. Controller error status codes
+## 12. Controller error status codes
 
 Controllers must map expected domain/business errors to the appropriate 4xx
 status code (e.g. 409 for re-enrollment or not-enrolled, 401 for invalid
 credentials/token). Return 500 only for unexpected/internal failures. Never
 let an expected service/repository error surface as a 500.
 
-## 12. Task groups & commit discipline
+## 13. Task groups & commit discipline
 
 Every change is broken into task groups, each its own green commit:
 
@@ -140,7 +155,7 @@ Every change is broken into task groups, each its own green commit:
 - The plan ends with a validation task group: either a manual check by a human
   or something the agent can run.
 
-## 13. Change artifact placement
+## 14. Change artifact placement
 
 Every requirement is a fresh change with its own change-id. Its artifacts
 (proposal.md, spec.md, design.md, tasks.md, change.json) live under
@@ -154,5 +169,4 @@ Every requirement is a fresh change with its own change-id. Its artifacts
   `artifacts/changes/` to `artifacts/archive/<change-id>/`.
 - `artifacts/` is NEVER synced to or from `openspec-store` (control plane is
   artifact-free).
-
 <!-- .generated: projected from openspec-store, read-only; do not edit. -->
