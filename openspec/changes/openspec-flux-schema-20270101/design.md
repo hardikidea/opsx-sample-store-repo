@@ -6,7 +6,7 @@ approved
 
 ## Source
 
-- spec.md: specs/spec.md (approved)
+- spec.md: openspec/changes/openspec-flux-schema-20270101/spec.md (approved)
 
 ## Implementation boundary
 

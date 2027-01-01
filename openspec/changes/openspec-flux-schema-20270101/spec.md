@@ -6,7 +6,7 @@ approved
 
 ## Source
 
-- proposal.md: specs/proposal.md (approved)
+- proposal.md: openspec/changes/openspec-flux-schema-20270101/proposal.md (approved)
 
 ## Purpose
 
@@ -83,4 +83,4 @@ The system SHALL scope mutation testing to design.md targets only.
 
 ## Links
 
-- design.md: specs/design.md (pending)
+- design.md: openspec/changes/openspec-flux-schema-20270101/design.md (pending)

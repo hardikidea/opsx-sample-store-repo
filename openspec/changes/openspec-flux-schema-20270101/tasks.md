@@ -6,8 +6,8 @@ planned
 
 ## Source
 
-- spec.md: specs/spec.md (approved)
-- design.md: specs/design.md (approved)
+- spec.md: openspec/changes/openspec-flux-schema-20270101/spec.md (approved)
+- design.md: openspec/changes/openspec-flux-schema-20270101/design.md (approved)
 
 Generated after `specs` and `design`. Tracked during `/opsx-flux-apply`; check off items with `- [x]` as they complete.
 Keep tasks small enough to finish in one session, grouped by milestone with hierarchical numbering (1.1, 1.2, ...).
@@ -16,9 +16,9 @@ Every task MUST state how it is verified (test, CLI command, or observable check
 
 ## 1. Approve schema artifacts
 
-- [ ] 1.1 Approve `specs/proposal.md` (status: proposed -> approved) — Verify: status field reads "approved"
-- [ ] 1.2 Approve `specs/spec.md` (status: specified -> approved) — Verify: status field reads "approved"
-- [ ] 1.3 Approve `specs/design.md` (status: designed -> approved) — Verify: status field reads "approved"
+- [ ] 1.1 Approve `openspec/changes/openspec-flux-schema-20270101/proposal.md` (status: proposed -> approved) — Verify: status field reads "approved"
+- [ ] 1.2 Approve `openspec/changes/openspec-flux-schema-20270101/spec.md` (status: specified -> approved) — Verify: status field reads "approved"
+- [ ] 1.3 Approve `openspec/changes/openspec-flux-schema-20270101/design.md` (status: designed -> approved) — Verify: status field reads "approved"
 
 ## 2. Verify design stage exit guards
 

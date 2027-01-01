@@ -1,0 +1,32 @@
+{
+  "template_version": 1,
+  "change_id": "openspec-flux-schema-20270101",
+  "schema": "openspec-flux",
+  "stage": "design",
+  "source_proposal": "openspec/changes/openspec-flux-schema-20270101/proposal.md",
+  "source_spec": "openspec/changes/openspec-flux-schema-20270101/spec.md",
+  "source_design": "openspec/changes/openspec-flux-schema-20270101/design.md",
+  "mutation": {
+    "runner": "stryker",
+    "threshold": 80,
+    "result": "not_applicable",
+    "note": "scoped to execution-plane design.md targets only; no application code in this schema change"
+  },
+  "coaching": {
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review"
+  },
+  "snooze": {
+    "snooze_json": "{ }",
+    "no_unapproved_snoozes": true
+  },
+  "budgets": {
+    "proposal_max_lines": 150,
+    "design_max_lines": 250
+  },
+  "approved_by": "owner",
+  "approved_at": "2027-01-01",
+  "promoted_to_openspec_store": false,
+  "notes": "artifacts/ is NEVER synced to or from openspec-store. Per rule 14, per-change artifacts live under openspec/changes/<change-id>/, never specs/."
+}
