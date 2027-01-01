@@ -1,0 +1,16 @@
+{
+  "change-id": "security-headers-20270101",
+  "status": "proposed",
+  "capability": "security-headers",
+  "plane": "execution",
+  "repo": "app-repo",
+  "store_ref": "2bbfed443f2d1d4ec204838ad14a857d7070cea505688b6a1753baad48fcb336",
+  "created": "2027-01-01",
+  "owner": "<owner>",
+  "artifacts": [
+    "proposal.md",
+    "spec.md",
+    "design.md",
+    "tasks.md"
+  ]
+}
