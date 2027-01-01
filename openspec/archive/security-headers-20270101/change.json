@@ -1,0 +1,34 @@
+{
+  "template_version": 1,
+  "change_id": "security-headers-20270101",
+  "schema": "openspec-flux",
+  "stage": "archive",
+  "source_proposal": "openspec/changes/security-headers-20270101/proposal.md",
+  "source_spec": "openspec/changes/security-headers-20270101/spec.md",
+  "source_design": "openspec/changes/security-headers-20270101/design.md",
+  "mutation": {
+    "runner": "stryker",
+    "threshold": 80,
+    "result": "passed",
+    "mutants_killed": 38,
+    "mutants_total": 68,
+    "score": 91.18
+  },
+  "coaching": {
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review"
+  },
+  "snooze": {
+    "snooze_json": "{ }",
+    "no_unapproved_snoozes": true
+  },
+  "budgets": {
+    "proposal_max_lines": 150,
+    "design_max_lines": 250
+  },
+  "approved_by": "opsx-flux-apply",
+  "approved_at": "2027-01-01",
+  "promoted_to_openspec_store": false,
+  "notes": "artifacts/ is NEVER synced to or from openspec-store."
+}
