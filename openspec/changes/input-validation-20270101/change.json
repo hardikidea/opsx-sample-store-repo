@@ -9,14 +9,14 @@
   "mutation": {
     "runner": "stryker",
     "threshold": 80,
-    "result": "pending",
-    "mutants_killed": null,
-    "mutants_total": null,
-    "score": null
+    "result": "passed",
+    "mutants_killed": 29,
+    "mutants_total": 29,
+    "score": 100.00
   },
   "coaching": {
-    "habit_hooks_clean": false,
-    "habit_hooks_review_clean": false,
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
     "review_sub_agent": "habit-hooks-review"
   },
   "snooze": {

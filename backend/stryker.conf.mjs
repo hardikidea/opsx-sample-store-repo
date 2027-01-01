@@ -1,9 +1,9 @@
 export default {
   testRunner: "vitest",
-  testCommand: "npx vitest run src/__tests__/security-headers.test.ts",
+  testCommand: "npx vitest run src/__tests__/validation.test.ts",
   packageManager: "npm",
   mutate: [
-    "src/middleware/security-headers.ts",
+    "src/validation/**/*.ts",
     "!**/__tests__/**",
     "!**/*.test.ts",
     "!**/*.spec.ts",

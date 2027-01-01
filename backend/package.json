@@ -17,6 +17,7 @@
     "mutation": "stryker run"
   },
   "dependencies": {
+    "zod": "^4.6.7",
     "@aws-sdk/client-secrets-manager": "3.1200.0",
     "@prisma/client": "^5.22.0",
     "@types/jsonwebtoken": "^9.0.10",
