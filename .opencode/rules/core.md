@@ -18,16 +18,18 @@ touching the fewest files, one schema stage at a time.
 
 ## 2. TDD (Test-Driven Development)
 
-Test-first is mandatory on every `apply` stage:
+Test-first is mandatory on every `apply` stage. No exceptions.
 
 - Red: write a failing test for the behavior before any implementation code.
 - Green: write the minimal implementation to make the test pass.
 - Refactor: only after tests pass, keep the same green bar.
+- No production code without a failing test first.
+- Each task is its own green commit; never split red and green into separate commits.
 - A change is not complete until its tests are green and the mutation-testing
   gate (section 4) passes for `design.md` targets.
 
 Tests live at seams (public interfaces), never against internals. See the
-synced `mattpocock` TDD skill (`skills/mattpocock/tdd/SKILL.md`).
+synced `mattpocock` TDD skill (`skills/mattpocock/tdd/SKILL.md`) and mandatory nullables skill (`skills/import/nullables/SKILL.md`).
 
 ## 3. Mutation testing — `design.md` targets only
 
@@ -39,6 +41,8 @@ Scoped mutation testing applies exclusively to `design.md` targets:
   or non-design artifacts.
 - A `design.md` is only "applied" when its mutants are killed at the
   configured threshold and the habit-hooks coach reports clean.
+- Record the mutation score and threshold gate in the change record/memory
+  before committing (e.g. `src/auth/` = 80.24% ≥ 80%).
 
 ## 4. habit-hooks coaching priority
 
@@ -75,28 +79,18 @@ habit-hooks is the primary structural coach and runs before any reviewer:
 
 ## 7. Lazy skill gating
 
-Skills are loaded lazily, never up front:
+Skills are loaded lazily, never up front. All skills are nullable — none are
+mandated, none are required, and every skill is ask-gated by default. A stage's
+governing rules may require specific skills; such a requirement overrides the
+default nullable stance for that skill within that stage only.
 
 - Only gate the skills a stage actually needs (see `openspec/config.yaml`
   `skillsScope: project` and `opencode.jsonc` skill gates).
-- UI/design pages: `ui-ux-pro-max` is **mandated for the `design` stage** when a
-  `design.md` targets UI/design pages (`schema.yaml` `design.required_skills`).
-  It is lazy-loaded and `ask`-gated — never loaded up front.
-- Screen architecture: `architecture` (View / ViewModel / Model) is **mandated
-  for the `design` stage** when a `design.md` introduces a new screen, page, or
-  component. It is lazy-loaded and `ask`-gated — never loaded up front.
-- Backend structure: `domain-slices` is **mandated for the `design` stage** when
-  a `design.md` introduces or changes backend folder organization. Backend code
-  is organized by domain slice, not technology layer. It is lazy-loaded and
-  `ask`-gated — never loaded up front.
-- Frontend testing: `react-testing` is **mandated for the `apply` stage** when
-  writing or reviewing React component or hook tests (test harness, boundaries,
-  concise bodies, BDD setup, axe-core accessibility tests). It is lazy-loaded
-  and `ask`-gated — never loaded up front.
-- Agent coding standards: `agent-coding-standards` is **mandated for the
-  `apply` stage** whenever implementation code is written or changed (golden
-  principles, before-change checks, while-writing standards, done-checks). It
-  is lazy-loaded and `ask`-gated — never loaded up front.
+- Skills are optional and nullable; a stage may run with zero skills loaded.
+- When a skill is loaded, it is lazy-loaded and `ask`-gated — never loaded up front.
+- `ui-ux-pro-max`, `frontend-design`, `wireframing`, `user-flow-mapping`,
+  `accessibility-testing`, `logo-design`, `architecture`, `domain-slices`,
+  `react-testing`, `agent-coding-standards` are all nullable and ask-gated.
 - Coaching/review: `habit-hooks` then a fresh `habit-hooks-review` sub-agent in
   `apply`.
 - Cross-cutting review skills (`scott-cc/*`, `superpowers/*`) are `ask`-gated.
@@ -119,4 +113,46 @@ Skills are loaded lazily, never up front:
 - No `artifacts/` directory may exist in `openspec-store` (control plane is
   artifact-free).
 
-<!-- .generated: projected from openspec-store, read-only; do not edit. Edit in openspec-store and promote via scripts/promote.sh -->
+## 10. One question at a time
+
+During explore and clarification, ask one question at a time. Do not batch
+multiple questions in a single turn. Wait for the user's answer before asking
+the next.
+
+## 11. Controller error status codes
+
+Controllers must map expected domain/business errors to the appropriate 4xx
+status code (e.g. 409 for re-enrollment or not-enrolled, 401 for invalid
+credentials/token). Return 500 only for unexpected/internal failures. Never
+let an expected service/repository error surface as a 500.
+
+## 12. Task groups & commit discipline
+
+Every change is broken into task groups, each its own green commit:
+
+- Each task group contains related functionality that can be independently
+  deployed and reviewed. A task group need not be releasable.
+- Each task is its own green commit. Never split red and green into separate
+  tasks/commits.
+- When a task group must be live in production before the next one is built,
+  end it with a deploy gate task: `- [ ] N.M Deploy gate: a human integrates
+  and deploys Task Group N. Do not start Task Group N+1.`
+- The plan ends with a validation task group: either a manual check by a human
+  or something the agent can run.
+
+## 13. Change artifact placement
+
+Every requirement is a fresh change with its own change-id. Its artifacts
+(proposal.md, spec.md, design.md, tasks.md, change.json) live under
+`artifacts/changes/<change-id>/` in the execution plane (`app-repo`).
+
+- Never write per-change artifacts to `specs/` in `app-repo`. The `specs/`
+  directory is not the apply-stage location for per-change artifacts.
+- Each change-id gets a fresh directory; do not reuse or overwrite another
+  change's directory.
+- When a change is archived, move the whole `<change-id>/` directory from
+  `artifacts/changes/` to `artifacts/archive/<change-id>/`.
+- `artifacts/` is NEVER synced to or from `openspec-store` (control plane is
+  artifact-free).
+
+<!-- .generated: projected from openspec-store, read-only; do not edit. -->
