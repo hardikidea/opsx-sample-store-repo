@@ -7,8 +7,16 @@
   "store_url": "git@github.com:hardikidea/openspec-store.git",
   "artifacts_root": "artifacts/",
   "projections": [
-    { "from": "openspec-store/rules", "to": ".opencode/rules", "read_only": true },
-    { "from": "openspec-store/skills", "to": ".opencode/skills", "read_only": true },
+    {
+      "from": "openspec-store/rules",
+      "to": ".opencode/rules",
+      "read_only": true
+    },
+    {
+      "from": "openspec-store/skills",
+      "to": ".opencode/skills",
+      "read_only": true
+    },
     {
       "from": "openspec-store/schemas/openspec-flux",
       "to": "openspec/schemas/openspec-flux",
