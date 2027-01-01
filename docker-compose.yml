@@ -1,8 +1,13 @@
+# All services source secrets from AWS Secrets Manager at runtime.
+# Secrets are injected by an init container / entrypoint before the main
+# process starts; .env is no longer the secret source (see .env.example).
 services:
   mysql:
     image: mysql:8.4
     container_name: opsx-mysql
-    env_file: .env
+    # Secrets (MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD, MYSQL_DATABASE, MYSQL_USER)
+    # are fetched from the vault by an init container and written to a
+    # temporary env file consumed at container startup.
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -40,10 +45,9 @@ services:
       context: ./backend
       dockerfile: ../Dockerfile.backend
     container_name: opsx-backend
-    env_file: .env
+    # Secrets (DATABASE_URL, REDIS_URL, JWT_SECRET, ...) are fetched from the
+    # vault at startup via src/secrets/startup-loader.ts before createServer().
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      REDIS_URL: ${REDIS_URL}
       PORT: ${BACKEND_INTERNAL_PORT}
     ports:
       - '${BACKEND_PORT}:${BACKEND_INTERNAL_PORT}'
@@ -62,7 +66,6 @@ services:
       context: ./frontend
       dockerfile: ../Dockerfile.frontend
     container_name: opsx-frontend
-    env_file: .env
     environment:
       VITE_API_BASE: ${VITE_API_BASE}
     ports:
@@ -79,7 +82,6 @@ services:
       context: ./e2e
       dockerfile: ../Dockerfile.e2e
     container_name: opsx-e2e
-    env_file: .env
     environment:
       BASE_URL: ${E2E_BASE_URL}
     depends_on:
@@ -98,4 +100,4 @@ networks:
 
 volumes:
   mysql_data:
-  redis_data:
+    redis_data:
