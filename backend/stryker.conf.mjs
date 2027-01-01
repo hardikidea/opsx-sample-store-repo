@@ -1,10 +1,9 @@
 export default {
   testRunner: "vitest",
-  testCommand: "npx vitest run src/__tests__/rate-limit.test.ts src/__tests__/redis.test.ts",
+  testCommand: "npx vitest run src/__tests__/security-headers.test.ts",
   packageManager: "npm",
   mutate: [
-    "src/middleware/rate-limit.ts",
-    "src/infrastructure/redis.ts",
+    "src/middleware/security-headers.ts",
     "!**/__tests__/**",
     "!**/*.test.ts",
     "!**/*.spec.ts",
