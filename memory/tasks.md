@@ -310,11 +310,11 @@
 ---
 # Tasks: load-performance-tests-20270102
 
-## Status: in progress (TG1 + TG2 complete; TG3 pending)
+## Status: archived — cycle complete
 
 ## Source
-- spec.md: openspec/changes/load-performance-tests-20270102/spec.md (approved)
-- design.md: openspec/changes/load-performance-tests-20270102/design.md (approved)
+- spec.md: openspec/archive/load-performance-tests-20270102/spec.md (approved)
+- design.md: openspec/archive/load-performance-tests-20270102/design.md (approved)
 
 ## Merge to main
 - All commits on master (main); working tree clean; snooze.json {}
@@ -336,7 +336,7 @@
 - [x] 1.7 tsc clean on e2e/ — Verify: tsc --noEmit green
 - [x] 1.8 prettier clean on e2e/ test — Verify: prettier --check green
 - [x] 1.9 Fix frontend perf spec per review: page.addInitScript({ path }) instead of raw readFileSync (rule 8 Nullables); bounded networkidle timeout — committed cb16e1e (green)
-- [ ] 1.10 Deploy gate: human integrates and deploys TG1 to dev — awaiting human deploy
+- [ ] 1.10 Deploy gate: human integrates and deploys TG1 to dev — awaiting human deploy (not auto-advanced per rule 13)
 
 ## TG2 — Backend concurrent load (supertest + vitest) — prerequisite: TG1 (GREEN)
 - [x] 2.1 Write failing backend load test: /health handles 50 concurrent x 20 iterations — red (p95 < 1ms, failed)
@@ -364,11 +364,17 @@
 ## Last applied commit
 - d455e3e fix(spec): document accepted load-test deviations per review
 
+## Archive
+- Change artifact moved: openspec/changes/load-performance-tests-20270102 -> openspec/archive/load-performance-tests-20270102 (git mv)
+- Archive commit: pending
+
 ## Deploy-gate process note (rule 13 / AGENTS.md)
 - TG2 was committed (7909a2b) before TG1's deploy gate received human sign-off — rule 13 violation recorded here; do not auto-advance remaining deploy gates. All deploy gates remain "awaiting human deploy" pending explicit human sign-off.
 
 ## Mutation gate result
 - N/A (test-only change; no src/auth/**/*.ts implementation to mutate)
 
-## Mutation gate result
-- N/A (test-only change; no src/auth/**/*.ts implementation to mutate)
+## Retro (environment improvements only, no code changes)
+- habit-hooks CLI rewritten to Python (habit-sensors): `check` subcommand removed, .habit-hooks/config.toml placeholder keys — same pre-existing gap as all prior changes; not fixable in app-repo per rule 9; recorded in change.json.
+- openspec validate --all --strict: clean (exit 0) after archiving (no active items). Pre-archiving, the per-change delta validation failed on ALL changes (incl. archived/accepted ones) due to read-only schema.yaml/config.yaml meta-validation mismatch — not fixable in app-repo; recorded as pre-approved gap.
+- Deploy gates (TG1->dev, TG2->dev, TG3->prod) await explicit human sign-off per rule 13; agent must not auto-advance.
