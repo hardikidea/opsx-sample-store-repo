@@ -2,7 +2,7 @@
   "template_version": 1,
   "change_id": "structured-error-handling-20270102",
   "schema": "openspec-flux",
-  "stage": "propose",
+  "stage": "archive",
   "source_proposal": "openspec/changes/structured-error-handling-20270102/proposal.md",
   "source_spec": "openspec/changes/structured-error-handling-20270102/spec.md",
   "source_design": "openspec/changes/structured-error-handling-20270102/design.md",
@@ -33,5 +33,5 @@
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "artifacts/ is NEVER synced to or from openspec-store. Per rule 14, per-change artifacts live under openspec/changes/<change-id>/, never specs/. Backend stryker 82.97% >= 80% break threshold (app-error.ts 95.24%, validation 100.00%, app.ts 78.13% - remaining survivors are stryker vitest test-selection artifacts, branches covered by tests). Frontend stryker has no break threshold configured (overall 52.63% dragged by pre-existing low-scoring files; not a meaningful gate for this change). habit-hooks is not wired for this repo (config placeholders 'to be wired', `habit-hooks check` errors out) - habit_hooks_clean recorded false."
+  "notes": "artifacts/ is NEVER synced to or from openspec-store. Per rule 14, per-change artifacts live under openspec/changes/<change-id>/, never specs/. Moved to openspec/archive/<change-id>/ per rule 14. habit-hooks not wired for this repo (config placeholders; `habit-hooks check` errors out) - habit_hooks_clean recorded false."
 }

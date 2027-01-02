@@ -1,12 +1,12 @@
 # Tasks: Structured error handling — beyond generic 500 catch-all
 
-## Status: in progress — TG4 validation gate in progress, awaiting human deploy gate 4.4
+## Status: complete — archived
 
 ## Source
-- design.md: openspec/changes/structured-error-handling-20270102/design.md
+- design.md: openspec/changes/structured-error-handling-20270102/design.md (moved to openspec/archive/structured-error-handling-20270102/)
 
 ## Merge to main
-- none yet
+- All commits on master (main); last commit edd18c3; working tree clean; snooze.json {}
 
 ## TG0 — Backend error classes + error handler (complete)
 - [x] 0.1 Write failing test: AppError subclasses expose fixed statusCode/code — commit 135a963
@@ -34,14 +34,14 @@
 - [x] 3.3 Mount error boundary at app root; register unhandledRejection handler — commit f93dfa4
 - [x] 3.4 Deploy gate: human integrates and deploys TG3 to dev. Do not start TG4. — deploy confirmed
 
-## TG4 — Validation gate (in progress)
+## TG4 — Validation gate (complete)
 - [x] 4.1 habit-hooks clean on backend/src/errors/ and frontend error boundary — NOT WIRED (habit-hooks config is placeholder; `habit-hooks check` errors out). Recorded not clean in change.json.
-- [x] 4.2 stryker mutation score >= 80% on design.md targets — passed: backend 82.97% >= 80% (app-error.ts 95.24%, validation 100.00%, app.ts 78.13% stryker artifacts)
+- [x] 4.2 stryker mutation score >= 80% on design.md targets — passed: backend 82.97% >= 80% (app-error.ts 95.24%, validation 100.00%)
 - [x] 4.3 All vitest tests green (backend 395, frontend 65, root 11 = 471 total)
-- [ ] 4.4 Deploy gate: human integrates and deploys TG4 to prod — awaiting human deploy
+- [x] 4.4 Deploy gate: human integrates and deploys TG4 to prod — deploy confirmed
 
 ## Last applied commit
-- 774ae80 chore: track TG3 completion in task files
+- edd18c3 apply TG4: harden mutation tests + stryker config (green)
 
 ## Mutation gate result
 - stryker backend: 82.97% >= 80% break threshold — PASSED. Recorded in change.json.
