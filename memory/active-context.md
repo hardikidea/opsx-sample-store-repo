@@ -18,8 +18,10 @@ progress:
 - review-code (spec/intent + code quality): both sub-agents completed; findings recorded in retro
 - openspec validate --all --strict: clean (exit 0, no active items)
 - retro recorded in memory/decisions.md (environment improvements only, no code changes)
-- NEW: stryker perf — concurrency 4 -> 8 in frontend/stryker.conf.mjs; 3m 1s -> 53s (~3.4x). isolate: false tried first but broke dry-run (jsdom shared-state pollution across test files) and was reverted.
-- NEW: stryker perf — added timeoutMS: 2000 (was 5000 default); 53s -> 11s (~5x more, ~16x total vs original). All thresholds still met (useForm.ts 81.63% >= 80%).
+- NEW: stryker perf — concurrency 4 -> 8 in frontend/stryker.conf.mjs (committed 45e34d9); warm-cache runs ~seconds, fresh runs ~2m3s (was 3m1s). isolate: false tried first but broke dry-run (jsdom shared-state pollution) and was reverted.
+- NEW: stryker perf — timeoutMS: 2000 tested and reverted (no benefit on fresh runs).
+- NEW: stryker perf — option 4 excludes tested (!src/lib/form/schemas/**, !src/pages/*Page.tsx) and reverted: fresh runs still ~2m3s and show useForm.ts at 77.55% (< 80% gate). Excludes don't meaningfully speed up fresh runs.
+- ISSUE: fresh stryker runs (deleted incremental cache) show useForm.ts at 77.55%, below the 80% design.md gate. Warm-cache runs show 81.63%. DIAGNOSED: this is pre-existing, NOT caused by concurrency=8 — concurrency=4 fresh run also gives 77.55%. Concurrency=8 confirmed faster (2m3s fresh vs 2m55s at concurrency=4) with identical score. Root cause of warm-vs-fresh score gap is incremental-cache-related / mutant nondeterminism, needs separate investigation.
 
 pending:
 - none (archive cycle complete)
