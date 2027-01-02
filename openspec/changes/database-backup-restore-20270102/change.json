@@ -1,0 +1,37 @@
+{
+  "template_version": 1,
+  "change_id": "database-backup-restore-20270102",
+  "schema": "openspec-flux",
+  "stage": "proposed",
+  "source_proposal": "openspec/changes/database-backup-restore-20270102/proposal.md",
+  "source_spec": "openspec/changes/database-backup-restore-20270102/spec.md",
+  "source_design": "openspec/changes/database-backup-restore-20270102/design.md",
+  "source_tasks": "openspec/changes/database-backup-restore-20270102/tasks.md",
+  "mutation": {
+    "runner": "stryker",
+    "threshold": 80,
+    "result": "red",
+    "note": "mutation tests written red in design.md (BackupRunner.runBackup, BackupRunner.runRestore, EncryptionManager.encrypt/decrypt, RetentionManager.prune); not yet implemented",
+    "mutants_killed": 0,
+    "mutants_total": 0,
+    "score": 0
+  },
+  "coaching": {
+    "habit_hooks_clean": false,
+    "habit_hooks_review_clean": false,
+    "review_sub_agent": null,
+    "gap": "not yet run — applies at apply stage"
+  },
+  "snooze": {
+    "snooze_json": "{ }",
+    "no_unapproved_snoozes": true
+  },
+  "budgets": {
+    "proposal_max_lines": 150,
+    "design_max_lines": 250
+  },
+  "approved_by": null,
+  "approved_at": null,
+  "promoted_to_openspec_store": false,
+  "notes": "Propose stage complete. proposal.md/spec.md/design.md written; mutation tests red; tasks.md planned. Ready for /opsx-flux-apply."
+}
