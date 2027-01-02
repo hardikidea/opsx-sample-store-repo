@@ -10,7 +10,6 @@ describe("Auth routes (supertest integration)", () => {
   let app: TestApp["app"];
   let adminToken: string;
   let regularToken: string;
-  let regularUserId: string;
 
   beforeEach(async () => {
     const { app: builtApp, userService, tokenService } = buildAuthApp();
@@ -18,7 +17,6 @@ describe("Auth routes (supertest integration)", () => {
     const tokens = await seedUsersAndTokens(userService, tokenService);
     adminToken = tokens.adminToken;
     regularToken = tokens.regularToken;
-    regularUserId = tokens.regularUserId;
   });
 
   afterEach(() => {

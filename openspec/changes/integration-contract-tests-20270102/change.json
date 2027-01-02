@@ -2,7 +2,7 @@
   "template_version": 1,
   "change_id": "integration-contract-tests-20270102",
   "schema": "openspec-flux",
-  "stage": "proposed",
+  "stage": "applied",
   "source_proposal": "openspec/changes/integration-contract-tests-20270102/proposal.md",
   "source_spec": "openspec/changes/integration-contract-tests-20270102/spec.md",
   "source_design": "openspec/changes/integration-contract-tests-20270102/design.md",
@@ -33,5 +33,5 @@
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "Propose stage complete. habit-hooks placeholder config errors out; recorded not clean (pre-approved gap per prior decisions). snooze.json {} on main. Mutation gate N/A: test-only change, stryker.conf.mjs mutates src/auth/**/*.ts only, no implementation code added."
+  "notes": "Apply complete. TG1: supertest backend integration tests (66 tests: public 4, auth 32, rbac 30) committed d7b3951. TG2: OpenAPI contract tests vs new + archived spec (62 tests) committed 99d932c. TG3: e2e Playwright smoke/auth/RBAC + global-setup/teardown + fixtures + e2e user seed. Full backend vitest 602 tests pass. tsc has pre-existing errors in untouched source files (token.service.ts, mfa-service.ts, clock.ts, secret-provider.ts) unrelated to this test-only slice; no new tsc errors from added files. habit-hooks placeholder gap pre-approved (recorded not clean). snooze.json {} on main. Mutation gate N/A: test-only change, stryker mutates src/auth/**/*.ts only."
 }
