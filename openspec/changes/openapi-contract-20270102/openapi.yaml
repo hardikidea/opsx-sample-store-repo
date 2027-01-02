@@ -1,0 +1,842 @@
+openapi: 3.1.0
+info:
+  title: OpsX Sample Store Backend
+  version: 1.0.0
+  description: >
+    OpenAPI 3.1 contract documenting all backend endpoints (root, health, auth,
+    MFA, RBAC, password reset, me). Documentation only; no runtime enforcement.
+    Structured error bodies reuse the AppError taxonomy
+    (backend/src/errors/app-error.ts).
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+paths:
+  /:
+    get:
+      summary: Root endpoint
+      operationId: getRoot
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Root"
+  /health:
+    get:
+      summary: Health check
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Health"
+  /health/time:
+    get:
+      summary: Current server time
+      operationId: getHealthTime
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Time"
+  /auth/register:
+    post:
+      summary: Register a new user
+      operationId: registerUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/RegisterCreated"
+        "400":
+          $ref: "#/components/responses/400"
+        "409":
+          $ref: "#/components/responses/409"
+  /auth/login:
+    post:
+      summary: Log in a user (returns mfaRequired when MFA enrolled)
+      operationId: loginUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/LoginOk"
+        "401":
+          $ref: "#/components/responses/401"
+  /auth/refresh:
+    post:
+      summary: Rotate refresh and access tokens
+      operationId: refreshTokens
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/RefreshOk"
+        "401":
+          $ref: "#/components/responses/401"
+  /auth/logout:
+    post:
+      summary: Revoke all sessions for the bearer token's user (idempotent, public)
+      operationId: logoutUser
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /auth/password-reset/request:
+    post:
+      summary: Request a password reset (always returns 200)
+      operationId: requestPasswordReset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequestRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /auth/password-reset/confirm:
+    post:
+      summary: Confirm a password reset with a valid token
+      operationId: confirmPasswordReset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirmRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "401":
+          $ref: "#/components/responses/401"
+  /auth/mfa/enroll:
+    post:
+      summary: Enroll the current user in MFA
+      operationId: enrollMfa
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          $ref: "#/components/responses/MfaEnrollOk"
+        "401":
+          $ref: "#/components/responses/401"
+        "409":
+          $ref: "#/components/responses/409"
+  /auth/mfa/verify:
+    post:
+      summary: Verify an MFA code for the current user
+      operationId: verifyMfa
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MfaVerifyRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "401":
+          $ref: "#/components/responses/401"
+        "409":
+          $ref: "#/components/responses/409"
+  /auth/me:
+    get:
+      summary: Get the current user's profile
+      operationId: getMe
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          $ref: "#/components/responses/MeOk"
+        "401":
+          $ref: "#/components/responses/401"
+  /auth/mfa-protected:
+    get:
+      summary: MFA-protected endpoint (requires MFA verification)
+      operationId: getMfaProtected
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "401":
+          $ref: "#/components/responses/401"
+  /auth/admin:
+    get:
+      summary: Admin-only endpoint (requires admin role)
+      operationId: getAdmin
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "401":
+          $ref: "#/components/responses/401"
+  /auth/rbac/roles:
+    post:
+      summary: Create a role (admin only)
+      operationId: createRole
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoleRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/RoleCreated"
+        "400":
+          $ref: "#/components/responses/400"
+        "409":
+          $ref: "#/components/responses/409"
+    get:
+      summary: List all roles (admin only)
+      operationId: listRoles
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          $ref: "#/components/responses/RoleListOk"
+  /auth/rbac/roles/{id}:
+    get:
+      summary: Get a role by id (admin only)
+      operationId: getRole
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoleId"
+      responses:
+        "200":
+          $ref: "#/components/responses/RoleOk"
+        "404":
+          $ref: "#/components/responses/404"
+    patch:
+      summary: Update a role by id (admin only)
+      operationId: updateRole
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoleRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/RoleOk"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+    delete:
+      summary: Delete a role by id (admin only)
+      operationId: deleteRole
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoleId"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "404":
+          $ref: "#/components/responses/404"
+  /auth/rbac/permissions:
+    post:
+      summary: Create a permission (admin only)
+      operationId: createPermission
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePermissionRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/PermissionCreated"
+        "400":
+          $ref: "#/components/responses/400"
+        "409":
+          $ref: "#/components/responses/409"
+    get:
+      summary: List all permissions (admin only)
+      operationId: listPermissions
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          $ref: "#/components/responses/PermissionListOk"
+  /auth/rbac/users/{userId}/roles:
+    post:
+      summary: Assign a role to a user (admin only)
+      operationId: assignRoleToUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignRoleRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/RoleListOk"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+    get:
+      summary: List a user's roles (admin only)
+      operationId: getUserRoles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          $ref: "#/components/responses/RoleListOk"
+  /auth/rbac/users/{userId}/roles/{roleId}:
+    delete:
+      summary: Revoke a role from a user (admin only)
+      operationId: revokeRoleFromUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/RoleId"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /auth/rbac/users/{userId}/permissions:
+    post:
+      summary: Grant a permission to a user (admin only)
+      operationId: grantPermissionToUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantPermissionRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/PermissionListOk"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+    get:
+      summary: List a user's permissions (admin only)
+      operationId: getUserPermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          $ref: "#/components/responses/PermissionListOk"
+  /auth/rbac/users/{userId}/permissions/{permissionId}:
+    delete:
+      summary: Revoke a permission from a user (admin only)
+      operationId: revokePermissionFromUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/PermissionId"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    RoleId:
+      name: id
+      in: path
+      required: true
+      description: Role id (uuid)
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: User id (uuid)
+      schema:
+        type: string
+        format: uuid
+    RoleIdInUser:
+      name: roleId
+      in: path
+      required: true
+      description: Role id (uuid)
+      schema:
+        type: string
+        format: uuid
+    PermissionId:
+      name: permissionId
+      in: path
+      required: true
+      description: Permission id (uuid)
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    User:
+      type: object
+      required:
+        - id
+        - email
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        mfaEnrolled:
+          type: boolean
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+    RegisterResponse:
+      type: object
+      required:
+        - user
+        - accessToken
+        - refreshToken
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+        mfaCode:
+          type: string
+    LoginResponse:
+      type: object
+      required:
+        - accessToken
+        - refreshToken
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        mfaRequired:
+          type: boolean
+    RefreshRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+    RefreshResponse:
+      type: object
+      required:
+        - accessToken
+        - refreshToken
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+    PasswordResetRequestRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+    PasswordResetConfirmRequest:
+      type: object
+      required:
+        - token
+        - newPassword
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+    MfaVerifyRequest:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+    MfaEnrollResponse:
+      type: object
+      required:
+        - secret
+        - recoveryCodes
+      properties:
+        secret:
+          type: string
+        recoveryCodes:
+          type: array
+          items:
+            type: string
+    Role:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+    RoleResponse:
+      type: object
+      required:
+        - role
+      properties:
+        role:
+          $ref: "#/components/schemas/Role"
+    RoleListResponse:
+      type: object
+      required:
+        - roles
+      properties:
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/Role"
+    Permission:
+      type: object
+      required:
+        - id
+        - key
+        - resource
+        - action
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+        resource:
+          type: string
+        action:
+          type: string
+        scope:
+          type: string
+        description:
+          type: string
+    PermissionResponse:
+      type: object
+      required:
+        - permission
+      properties:
+        permission:
+          $ref: "#/components/schemas/Permission"
+    PermissionListResponse:
+      type: object
+      required:
+        - permissions
+      properties:
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+    CreateRoleRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+    UpdateRoleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+    CreatePermissionRequest:
+      type: object
+      required:
+        - key
+        - resource
+        - action
+      properties:
+        key:
+          type: string
+        resource:
+          type: string
+        action:
+          type: string
+        scope:
+          type: string
+        description:
+          type: string
+    AssignRoleRequest:
+      type: object
+      required:
+        - roleId
+      properties:
+        roleId:
+          type: string
+          format: uuid
+    GrantPermissionRequest:
+      type: object
+      required:
+        - permissionId
+      properties:
+        permissionId:
+          type: string
+          format: uuid
+    Error:
+      type: object
+      required:
+        - error
+        - code
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationErrorDetail"
+    ValidationErrorDetail:
+      type: object
+      required:
+        - path
+        - message
+      properties:
+        path:
+          type: array
+          items:
+            type: string
+        message:
+          type: string
+  responses:
+    Root:
+      description: Root object naming the service
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - service
+            properties:
+              name:
+                type: string
+              service:
+                type: string
+    Health:
+      description: Health status
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - status
+            properties:
+              status:
+                type: string
+    Time:
+      description: Current server time
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - now
+            properties:
+              now:
+                type: string
+                format: date-time
+    Ok:
+      description: Success flag
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - ok
+            properties:
+              ok:
+                type: boolean
+    RegisterCreated:
+      description: User registered
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RegisterResponse"
+    LoginOk:
+      description: Access and refresh tokens issued
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/LoginResponse"
+    RefreshOk:
+      description: Rotated access and refresh tokens
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RefreshResponse"
+    MeOk:
+      description: Current user profile
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - user
+            properties:
+              user:
+                $ref: "#/components/schemas/User"
+    MfaEnrollOk:
+      description: MFA secret and recovery codes issued
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MfaEnrollResponse"
+    RoleCreated:
+      description: Role created
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RoleResponse"
+    RoleOk:
+      description: Role
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RoleResponse"
+    RoleListOk:
+      description: List of roles
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RoleListResponse"
+    PermissionCreated:
+      description: Permission created
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/PermissionResponse"
+    PermissionListOk:
+      description: List of permissions
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/PermissionListResponse"
+    "400":
+      description: >
+        400 validation error. Body: { error, code: "VALIDATION_ERROR", details? }.
+        details carries { path: string[], message: }[] per AppError.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "401":
+      description: >
+        401 unauthorized. Body: { error, code: "UNAUTHORIZED" } per AppError.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "403":
+      description: >
+        403 forbidden. Body: { error, code: "FORBIDDEN" } per AppError.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "404":
+      description: >
+        404 not found. Body: { error, code: "NOT_FOUND" } per AppError.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "409":
+      description: >
+        409 conflict. Body: { error, code: "CONFLICT" } per AppError.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "500":
+      description: >
+        500 internal error. Body: { error, code: "INTERNAL_ERROR" } per AppError.
+        Stack never leaked into the body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
