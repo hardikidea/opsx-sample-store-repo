@@ -1,4 +1,4 @@
-import { execSync } from "child_process";
+import { PrismaCliExecutor } from "../infrastructure/prisma.js";
 
 export class MigrationError extends Error {
   readonly migrationName: string;
@@ -15,35 +15,6 @@ export class MigrationError extends Error {
 interface MigrationExecutor {
   deploy(): Promise<string[]>;
   rollback(): Promise<void>;
-}
-
-// Shells out to the Prisma CLI against the configured MySQL database.
-class PrismaCliExecutor implements MigrationExecutor {
-  async deploy(): Promise<string[]> {
-    const stdout = execSync("npx prisma migrate deploy", {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    }).toString();
-    return parseAppliedMigrations(stdout);
-  }
-
-  async rollback(): Promise<void> {
-    execSync("npx prisma migrate rollback", {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  }
-}
-
-function parseAppliedMigrations(stdout: string): string[] {
-  const applied: string[] = [];
-  for (const line of stdout.split("\n")) {
-    const match = line.match(/Applying migration `([^`]+)`/);
-    if (match !== null) {
-      applied.push(match[1]);
-    }
-  }
-  return applied;
 }
 
 export class MigrationRunner {

@@ -42,6 +42,8 @@ describe("MigrationRunner.runMigrations", () => {
       await runner.runMigrations();
     } catch (error) {
       expect(error).toBeInstanceOf(MigrationError);
+      expect((error as MigrationError).name).toBe("MigrationError");
+      expect((error as MigrationError).message).toContain("migrate deploy");
       expect((error as MigrationError).migrationName).toBe("migrate deploy");
       expect((error as MigrationError).cause).toMatchObject({
         message: "prisma migrate deploy failed",
@@ -62,10 +64,20 @@ describe("MigrationRunner.rollbackMigration", () => {
     expect(executor.rollbackCalls).toBe(1);
   });
 
-  it("throws MigrationError when the rollback fails", async () => {
+  it("throws MigrationError with name 'migrate rollback' when the rollback fails", async () => {
     const executor = new StubbedMigrationExecutor({ rollbackShouldThrow: true });
     const runner = MigrationRunner.createNull(executor);
 
-    await expect(runner.rollbackMigration()).rejects.toThrow(MigrationError);
+    try {
+      await runner.rollbackMigration();
+    } catch (error) {
+      expect(error).toBeInstanceOf(MigrationError);
+      expect((error as MigrationError).migrationName).toBe("migrate rollback");
+      expect((error as MigrationError).cause).toMatchObject({
+        message: "prisma migrate rollback failed",
+      });
+      return;
+    }
+    throw new Error("expected MigrationError to be thrown");
   });
 });

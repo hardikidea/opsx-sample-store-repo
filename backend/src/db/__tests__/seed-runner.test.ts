@@ -9,9 +9,15 @@ describe("SeedRunner.seedDefaults", () => {
     const result = await runner.seedDefaults();
 
     expect(result.roles).toEqual(["admin", "user", "viewer"]);
-    expect(executor.roles.get("admin")?.name).toBe("admin");
-    expect(executor.roles.get("user")?.name).toBe("user");
-    expect(executor.roles.get("viewer")?.name).toBe("viewer");
+    const admin = executor.roles.get("admin")!;
+    const user = executor.roles.get("user")!;
+    const viewer = executor.roles.get("viewer")!;
+    expect(admin.name).toBe("admin");
+    expect(admin.description).toBe("Full administrative access");
+    expect(user.name).toBe("user");
+    expect(user.description).toBe("Default authenticated user");
+    expect(viewer.name).toBe("viewer");
+    expect(viewer.description).toBe("Read-only access");
   });
 
   it("ensures default permissions", async () => {
@@ -21,9 +27,19 @@ describe("SeedRunner.seedDefaults", () => {
     const result = await runner.seedDefaults();
 
     expect(result.permissions).toEqual(["*:*", "profile:read", "profile:write"]);
-    expect(executor.permissions.get("*:*")?.key).toBe("*:*");
-    expect(executor.permissions.get("profile:read")?.key).toBe("profile:read");
-    expect(executor.permissions.get("profile:write")?.key).toBe("profile:write");
+    const allAccess = executor.permissions.get("*:*")!;
+    const profileRead = executor.permissions.get("profile:read")!;
+    const profileWrite = executor.permissions.get("profile:write")!;
+    expect(allAccess.key).toBe("*:*");
+    expect(allAccess.resource).toBe("*");
+    expect(allAccess.action).toBe("*");
+    expect(allAccess.scope).toBeNull();
+    expect(profileRead.key).toBe("profile:read");
+    expect(profileRead.resource).toBe("profile");
+    expect(profileRead.action).toBe("read");
+    expect(profileWrite.key).toBe("profile:write");
+    expect(profileWrite.resource).toBe("profile");
+    expect(profileWrite.action).toBe("write");
   });
 
   it("grants *:* to admin, profile:read and profile:write to user, profile:read to viewer", async () => {
@@ -46,16 +62,19 @@ describe("SeedRunner.seedDefaults", () => {
     expect(executor.rolePermissions.size).toBe(4);
   });
 
-  it("is idempotent: no duplicates on repeat", async () => {
+  it("is idempotent: no duplicates on repeat, no repeat grants", async () => {
     const executor = new StubbedSeedExecutor();
     const runner = SeedRunner.createNull(executor);
 
     const first = await runner.seedDefaults();
+    const grantCallsAfterFirst = executor.createRolePermissionCalls;
+
     const second = await runner.seedDefaults();
 
     expect(second).toEqual(first);
     expect(executor.roles.size).toBe(3);
     expect(executor.permissions.size).toBe(3);
     expect(executor.rolePermissions.size).toBe(4);
+    expect(executor.createRolePermissionCalls).toBe(grantCallsAfterFirst);
   });
 });

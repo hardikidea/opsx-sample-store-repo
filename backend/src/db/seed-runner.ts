@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaSeedExecutor } from "../infrastructure/prisma.js";
 
 export interface SeedResult {
   roles: string[];
@@ -15,54 +15,6 @@ export interface SeedExecutor {
   ): Promise<{ id: string; key: string }>;
   findRolePermission(roleId: string, permissionId: string): Promise<boolean>;
   createRolePermission(roleId: string, permissionId: string): Promise<void>;
-}
-
-// Shells out to Prisma Client against the configured MySQL database.
-class PrismaSeedExecutor implements SeedExecutor {
-  private readonly prisma: PrismaClient;
-
-  constructor() {
-    this.prisma = new PrismaClient();
-  }
-
-  async upsertRole(name: string, description?: string): Promise<{ id: string; name: string }> {
-    const role = await this.prisma.role.upsert({
-      where: { name },
-      update: {},
-      create: { name, description },
-    });
-    return { id: role.id, name: role.name };
-  }
-
-  async upsertPermission(
-    key: string,
-    resource: string,
-    action: string,
-    scope: string | null,
-  ): Promise<{ id: string; key: string }> {
-    const permission = await this.prisma.permission.upsert({
-      where: { key },
-      update: {},
-      create: { key, resource, action, scope },
-    });
-    return { id: permission.id, key: permission.key };
-  }
-
-  async findRolePermission(roleId: string, permissionId: string): Promise<boolean> {
-    const link = await this.prisma.rolePermission.findFirst({
-      where: { roleId, permissionId },
-    });
-    return link !== null;
-  }
-
-  async createRolePermission(roleId: string, permissionId: string): Promise<void> {
-    await this.prisma.rolePermission.create({
-      data: {
-        role: { connect: { id: roleId } },
-        permission: { connect: { id: permissionId } },
-      },
-    });
-  }
 }
 
 export class SeedRunner {
@@ -139,13 +91,14 @@ export class StubbedSeedExecutor implements SeedExecutor {
   readonly roles: Map<string, SeedRole> = new Map();
   readonly permissions: Map<string, SeedPermission> = new Map();
   readonly rolePermissions: Set<string> = new Set();
+  createRolePermissionCalls = 0;
 
   async upsertRole(name: string, description?: string): Promise<SeedRole> {
     const existing = this.roles.get(name);
     if (existing) {
       return existing;
     }
-    const role: SeedRole = { id: crypto.randomUUID(), name, ...(description ? { description } : {}) };
+    const role: SeedRole = { id: crypto.randomUUID(), name, description };
     this.roles.set(name, role);
     return role;
   }
@@ -160,13 +113,7 @@ export class StubbedSeedExecutor implements SeedExecutor {
     if (existing) {
       return existing;
     }
-    const permission: SeedPermission = {
-      id: crypto.randomUUID(),
-      key,
-      resource,
-      action,
-      scope,
-    };
+    const permission: SeedPermission = { id: crypto.randomUUID(), key, resource, action, scope };
     this.permissions.set(key, permission);
     return permission;
   }
@@ -176,6 +123,7 @@ export class StubbedSeedExecutor implements SeedExecutor {
   }
 
   async createRolePermission(roleId: string, permissionId: string): Promise<void> {
+    this.createRolePermissionCalls += 1;
     const link = `${roleId}::${permissionId}`;
     if (this.rolePermissions.has(link)) {
       throw new Error("role permission already exists");
