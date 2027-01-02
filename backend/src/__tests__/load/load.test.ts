@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
 import { buildAuthApp, seedUsersAndTokens } from '../integration/test-app.js';
 
@@ -13,10 +13,6 @@ describe('Backend concurrent load (smoke)', () => {
     adminToken = token;
   });
 
-  afterAll(() => {
-    // No server to close: supertest binds to the express app directly.
-  });
-
   const runConcurrent = async (
     path: string,
     token: string | undefined,
@@ -29,13 +25,20 @@ describe('Backend concurrent load (smoke)', () => {
     const batch = async () => {
       const start = Date.now();
       let res;
-      if (token) {
-        res = await request(app).get(path).set('Authorization', `Bearer ${token}`);
-      } else {
-        res = await request(app).get(path);
+      try {
+        if (token) {
+          res = await request(app).get(path).set('Authorization', `Bearer ${token}`);
+        } else {
+          res = await request(app).get(path);
+        }
+      } catch {
+        // Network/request error counts as a failure per the spec's error-rate.
+        errors += 1;
+        return;
       }
       latencies.push(Date.now() - start);
-      if (res.status >= 400) {
+      // Spec: every response returns 200 — any non-200 is an error.
+      if (res.status !== 200) {
         errors += 1;
       }
     };
