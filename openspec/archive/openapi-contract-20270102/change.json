@@ -2,7 +2,7 @@
   "template_version": 1,
   "change_id": "openapi-contract-20270102",
   "schema": "openspec-flux",
-  "stage": "propose",
+  "stage": "archive",
   "source_proposal": "openspec/changes/openapi-contract-20270102/proposal.md",
   "source_spec": "openspec/changes/openapi-contract-20270102/spec.md",
   "source_design": "openspec/changes/openapi-contract-20270102/design.md",
@@ -33,5 +33,5 @@
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "Propose stage complete. OpenAPI 3.1 YAML spec documenting all backend endpoints. Static YAML documentation, no TS implementation, so stryker mutation gate N/A. habit-hooks placeholder config errors out; recorded not clean. openapi.yaml itself is written during apply (TG0), not here."
+  "notes": "Apply complete: openapi.yaml (842 lines) + backend/src/__tests__/openapi.contract.test.ts (31 tests, all green); full backend suite 426/426. Committed 59aa525 feat: add OpenAPI 3.1 backend contract spec. Static YAML documentation, no TS implementation, so stryker mutation gate N/A. habit-hooks placeholder config errors out; recorded not clean (pre-approved gap). Archived per rule 14 (openspec/changes/ -> openspec/archive/). Review findings recorded: Code Quality medium (TG0 tasks 0.1+0.2 batched in one commit; dead components.parameters.RoleIdInUser; /auth/logout unasserted); Spec/Intent high (RBAC implemented under /auth/rbac/* vs spec.md /rbac/* — matches actual routes since app.ts mounts authRouter at /auth; spec.md lines 45-58 not amended); Documentation drift (design.md:12 cites schemas.js, actual file schemas.ts). snooze.json {} on main."
 }
