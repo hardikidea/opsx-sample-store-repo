@@ -29,8 +29,8 @@
 - [ ] 2.4 Deploy gate: human integrates and deploys TG2 to dev. Do not start TG3. — awaiting human deploy
 
 ## TG3 — Frontend error boundary + unhandledRejection (pending)
-- [x] 3.1 Write failing test: top-level error boundary catches render errors and shows reload fallback — commit <next>
-- [x] 3.2 Implement error boundary + unhandledRejection handler — commit <next>
+- [x] 3.1 Write failing test: top-level error boundary catches render errors and shows reload fallback — commit 6d6f816
+- [x] 3.2 Implement error boundary + unhandledRejection handler — commit 6d6f816
 - [ ] 3.3 Mount error boundary at app root; register unhandledRejection handler — in progress
 - [ ] 3.4 Deploy gate: human integrates and deploys TG3 to dev. Do not start TG4. — awaiting human deploy
 
