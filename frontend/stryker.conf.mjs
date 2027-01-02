@@ -14,5 +14,4 @@ export default {
     "!src/vite-env.d.ts",
   ],
   concurrency: 8,
-  timeoutMS: 2000,
 };
