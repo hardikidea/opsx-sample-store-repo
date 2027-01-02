@@ -260,9 +260,9 @@
 - [x] 1.33 All backend integration tests green (66 tests: public 4, auth 32, rbac 30)
 - [ ] 1.34 Deploy gate: human integrates and deploys TG1 to dev — awaiting human deploy
 
-## TG2 — Contract tests (OpenAPI + route handler contracts)
-- [ ] 2.1-2.6: Contract tests against new + archived openapi.yaml
-- [ ] 2.7 All contract tests green
+## TG2 — Contract tests (OpenAPI + route handler contracts) — COMPLETE (green commit pending)
+- [x] 2.1-2.6: Contract tests against new + archived openapi.yaml
+- [x] 2.7 All contract tests green (62 tests: new spec 31, archived spec 31)
 - [ ] 2.8 Deploy gate: human integrates and deploys TG2 to dev — awaiting human deploy
 
 ## TG3 — e2e Playwright tests (smoke + auth + RBAC)
