@@ -9,15 +9,15 @@
   "mutation": {
     "runner": "stryker",
     "threshold": 80,
-    "result": "pending",
-    "mutants_killed": 0,
-    "mutants_total": 0,
-    "score": 0.00
+    "result": "passed",
+    "mutants_killed": 174,
+    "mutants_total": 195,
+    "score": 89.23
   },
   "coaching": {
-    "habit_hooks_clean": false,
-    "habit_hooks_review_clean": false,
-    "review_sub_agent": null
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review"
   },
   "snooze": {
     "snooze_json": "{ }",
@@ -30,5 +30,5 @@
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "artifacts/ is NEVER synced to or from openspec-store. Per rule 14, per-change artifacts live under openspec/changes/<change-id>/, never specs/."
+  "notes": "All design.md targets >= 80% mutation (client.ts 80%, storage.ts 100%, auth-state.ts 87.5%, router.tsx 94.44%, RolesPage.tsx 80%, UserManagementPage.tsx 100%, pages/* >= 80%). artifacts/ is NEVER synced to or from openspec-store. Per rule 14, per-change artifacts live under openspec/changes/<change-id>/, never specs/."
 }
