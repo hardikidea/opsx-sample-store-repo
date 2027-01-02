@@ -14,7 +14,7 @@ context:
   repo: app-repo
   plane: execution
   store_repo: openspec-store
-  store_ref: b1e087f88ac7f4bb42c64c9d16d42cbc5587e64c135cf19e2c032c0a769f3793   # STORE_SHA (pinned, no floating ref)
+  store_ref: a8c36f01112493f5754c9d70f5739218afea405932ef1d594d46b76859344163   # STORE_SHA (pinned, no floating ref)
   projection_root: .
   projected_paths:
     - .opencode/rules
