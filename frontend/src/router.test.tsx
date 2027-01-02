@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { type ReactNode } from "react";
 import { TokenStorage } from "./auth/storage";
 import { AuthProvider, useAuth } from "./auth/auth-context";
 import { ApiClient } from "./api/client";
@@ -104,11 +103,13 @@ describe("createRouter", () => {
       captured = useAuth();
       return null;
     };
+    const storage = TokenStorage.createNull();
+    storage.setAccessToken("access-1");
     render(
       <MemoryRouter initialEntries={["/roles"]}>
         <AuthProvider
           client={fakeClient()}
-          storage={TokenStorage.createNull()}
+          storage={storage}
           onNavigate={() => {}}>
           <RequireAuth>
             <TestComp />
@@ -117,6 +118,7 @@ describe("createRouter", () => {
       </MemoryRouter>
     );
     expect(captured).toBeDefined();
+    if (!captured) throw new Error("Expected captured useAuth value");
     expect(typeof captured.isAuthenticated).toBe("function");
     expect(typeof captured.login).toBe("function");
     expect(typeof captured.logout).toBe("function");

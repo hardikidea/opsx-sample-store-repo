@@ -67,7 +67,7 @@ describe("RolesPage", () => {
     );
   });
 
-  it("shows a validation error for an empty role name without adding a role", async () => {
+  it("shows an inline validation error for an empty role name without adding a role", async () => {
     render(
       <MemoryRouter initialEntries={["/roles"]}>
         <RolesPage client={client} />
@@ -77,7 +77,9 @@ describe("RolesPage", () => {
     fireEvent.click(screen.getByTestId("create-role-button"));
 
     await waitFor(() =>
-      expect(screen.getByTestId("roles-error")).toHaveTextContent("Name is required")
+      expect(screen.getByTestId("role-name-error")).toHaveTextContent(
+        "Name is required"
+      )
     );
     expect(screen.queryByTestId("role-item")).toBeNull();
   });

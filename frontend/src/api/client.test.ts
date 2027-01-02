@@ -287,7 +287,7 @@ describe("formatApiError", () => {
   it("returns details for 400 so screens can render per-field messages", () => {
     const details = [{ path: ["email"], message: "Invalid email address" }];
     const err = new ApiError(400, "validation failed", "VALIDATION_ERROR");
-    (err as any).details = details;
+    (err as { details?: unknown }).details = details;
     const result = formatApiError(err, "fallback");
     expect(result).toEqual({ message: "Invalid input.", details });
   });

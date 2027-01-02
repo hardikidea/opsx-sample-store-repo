@@ -2,22 +2,22 @@
   "template_version": 1,
   "change_id": "frontend-form-validation-20270102",
   "schema": "openspec-flux",
-  "stage": "proposed",
+  "stage": "applied",
   "source_proposal": "openspec/changes/frontend-form-validation-20270102/proposal.md",
   "source_spec": "openspec/changes/frontend-form-validation-20270102/spec.md",
   "source_design": "openspec/changes/frontend-form-validation-20270102/design.md",
   "mutation": {
     "runner": "stryker",
     "threshold": 80,
-    "result": "red",
-    "mutants_killed": 0,
-    "mutants_total": 0,
-    "score": 0.00
+    "result": "green",
+    "mutants_killed": 40,
+    "mutants_total": 49,
+    "score": 81.63
   },
   "coaching": {
-    "habit_hooks_clean": false,
-    "habit_hooks_review_clean": false,
-    "review_sub_agent": null
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review"
   },
   "snooze": {
     "snooze_json": "{ }",
@@ -32,5 +32,5 @@
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "Propose stage complete. One vertical slice: reusable useForm hook + zod schemas, all four forms migrated, legacy validate*() removed, server 400 details mapped inline per field. ui-ux-pro-max applies (targets UI pages) but skill not installed in this environment. habit-hooks placeholder config errors out on frontend (pre-approved gap from prior archived change)."
+  "notes": "Apply stage complete. useForm hook + zod schemas implemented; all four forms (login, roles, permissions, user-management) migrated to useForm with inline per-field validation; legacy validate*() model files deleted; server 400 ApiError.details mapped inline per field; zod added to frontend/package.json. habit-hooks check clean; habit-hooks-review CLEAN verdict; stryker useForm.ts 81.63% >= 80% threshold; vitest 93/93 across 17 files green."
 }

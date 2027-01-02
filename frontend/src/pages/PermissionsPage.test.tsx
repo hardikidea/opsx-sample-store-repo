@@ -70,7 +70,7 @@ describe("PermissionsPage", () => {
     );
   });
 
-  it("shows a validation error when required fields are missing", async () => {
+  it("shows inline validation errors when required fields are missing", async () => {
     render(
       <MemoryRouter initialEntries={["/permissions"]}>
         <PermissionsPage client={client} />
@@ -80,9 +80,20 @@ describe("PermissionsPage", () => {
     fireEvent.click(screen.getByTestId("create-permission-button"));
 
     await waitFor(() =>
-      expect(screen.getByTestId("permissions-error")).toHaveTextContent(
-        "Key, resource, and action are required"
+      expect(screen.getByTestId("permission-key-error")).toHaveTextContent(
+        "Key is required"
       )
     );
+    await waitFor(() =>
+      expect(screen.getByTestId("permission-resource-error")).toHaveTextContent(
+        "Resource is required"
+      )
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("permission-action-error")).toHaveTextContent(
+        "Action is required"
+      )
+    );
+    expect(screen.queryByTestId("permission-item")).toBeNull();
   });
 });

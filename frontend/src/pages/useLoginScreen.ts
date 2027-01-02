@@ -1,53 +1,46 @@
 import { useState } from "react";
 import { type AuthState } from "../auth/auth-state";
 import { formatApiError } from "../api/client";
-import { validateLoginCredentials } from "./login.model";
+import { z } from "zod";
+import { useForm } from "../lib/form/useForm";
+import { loginSchema } from "../lib/form/schemas/login.schema";
+
+type LoginValues = z.infer<typeof loginSchema>;
 
 export function useLoginScreen(auth: AuthState) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [details, setDetails] = useState<{ path: string[]; message: string }[]>(
-    []
-  );
-
-  const handleEmailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setEmail(event.currentTarget.value);
-  };
-
-  const handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setPassword(event.currentTarget.value);
-  };
+  const form = useForm({
+    schema: loginSchema,
+    defaultValues: { email: "", password: "" },
+    onSubmit: async (values: LoginValues) => {
+      await auth.login(values.email, values.password);
+    },
+  });
 
   const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const validationError = validateLoginCredentials(email, password);
-    if (validationError) {
-      setError(validationError);
-      setDetails([]);
-      return;
-    }
     setError("");
-    setDetails([]);
     try {
-      await auth.login(email, password);
+      await form.handleSubmit(event);
     } catch (err) {
       const { message, details: errDetails } = formatApiError(
         err,
-        "Invalid credentials"
+        "Invalid credentials."
       );
       setError(message);
-      setDetails(errDetails ?? []);
+      if (errDetails) {
+        for (const detail of errDetails) {
+          const field = detail.path[0];
+          if (field !== undefined) {
+            form.setFieldError(field as keyof LoginValues, detail.message);
+          }
+        }
+      }
     }
   };
 
   return {
-    email,
-    password,
+    ...form,
     error,
-    details,
-    handleEmailChange,
-    handlePasswordChange,
     handleSubmit,
   };
 }

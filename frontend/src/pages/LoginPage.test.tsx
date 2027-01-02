@@ -75,4 +75,61 @@ describe("LoginPage", () => {
     );
     expect(navigateCalls).not.toContain("/profile");
   });
+
+  it("shows an inline email error when typing an invalid email and clears it when valid", () => {
+    renderPage({ accessToken: "access-1", refreshToken: "refresh-1" }, 200);
+
+    fireEvent.change(screen.getByTestId("email-input"), {
+      target: { value: "not-an-email" },
+    });
+
+    expect(
+      screen.getByTestId("email-error")
+    ).toHaveTextContent("Invalid email address");
+
+    fireEvent.change(screen.getByTestId("email-input"), {
+      target: { value: "a@b.com" },
+    });
+
+    expect(screen.queryByTestId("email-error")).toBeNull();
+  });
+
+  it("shows inline field errors on submit with empty fields and does not navigate", async () => {
+    renderPage({ accessToken: "access-1", refreshToken: "refresh-1" }, 200);
+
+    fireEvent.click(screen.getByTestId("login-button"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("email-error")).toHaveTextContent("Email is required")
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("password-error")).toHaveTextContent(
+        "Password is required"
+      )
+    );
+    expect(navigateCalls).not.toContain("/profile");
+  });
+
+  it("maps server 400 details to an inline field error", async () => {
+    renderPage(
+      { error: "validation failed", code: "VALIDATION_ERROR", details: [{ path: ["email"], message: "Email already registered" }] },
+      400
+    );
+
+    fireEvent.change(screen.getByTestId("email-input"), {
+      target: { value: "a@b.com" },
+    });
+    fireEvent.change(screen.getByTestId("password-input"), {
+      target: { value: "secret1" },
+    });
+    fireEvent.click(screen.getByTestId("login-button"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("login-error")).toHaveTextContent("Invalid input.")
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("email-error")).toHaveTextContent("Email already registered")
+    );
+    expect(navigateCalls).not.toContain("/profile");
+  });
 });

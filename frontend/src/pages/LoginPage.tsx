@@ -3,14 +3,8 @@ import { useLoginScreen } from "./useLoginScreen";
 
 export function LoginPage() {
   const auth = useAuth();
-  const {
-    email,
-    password,
-    error,
-    handleEmailChange,
-    handlePasswordChange,
-    handleSubmit,
-  } = useLoginScreen(auth);
+  const { register, handleSubmit, formState, error } = useLoginScreen(auth);
+  const { errors } = formState;
 
   return (
     <form data-testid="login-form" onSubmit={handleSubmit}>
@@ -18,18 +12,18 @@ export function LoginPage() {
         Email
         <input
           data-testid="email-input"
-          value={email}
-          onChange={handleEmailChange}
+          {...register("email")}
         />
+        {errors.email && <p data-testid="email-error">{errors.email}</p>}
       </label>
       <label>
         Password
         <input
           data-testid="password-input"
           type="password"
-          value={password}
-          onChange={handlePasswordChange}
+          {...register("password")}
         />
+        {errors.password && <p data-testid="password-error">{errors.password}</p>}
       </label>
       <button type="submit" data-testid="login-button">
         Log in

@@ -8,7 +8,7 @@ export class Clock {
   }
 
   private readonly _dateClass: new (isoString?: string) => Date;
-  private readonly _now: string | undefined;
+  private _now: string | undefined;
 
   constructor(dateClass: new (isoString?: string) => Date, now?: string) {
     this._dateClass = dateClass;

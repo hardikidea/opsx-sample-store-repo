@@ -11,10 +11,11 @@ export function RolesPage({ client }: Props) {
     roles,
     error,
     loadRoles,
-    handleNameChange,
-    handleDescriptionChange,
+    register,
     handleSubmit,
+    formState,
   } = useRolesScreen(client);
+  const { errors } = formState;
 
   useEffect(() => {
     loadRoles();
@@ -34,12 +35,16 @@ export function RolesPage({ client }: Props) {
       <form data-testid="create-role-form" onSubmit={handleSubmit}>
         <input
           data-testid="role-name-input"
-          onChange={handleNameChange}
+          {...register("name")}
         />
+        {errors.name && <p data-testid="role-name-error">{errors.name}</p>}
         <input
           data-testid="role-description-input"
-          onChange={handleDescriptionChange}
+          {...register("description")}
         />
+        {errors.description && (
+          <p data-testid="role-description-error">{errors.description}</p>
+        )}
         <button type="submit" data-testid="create-role-button">
           Create role
         </button>

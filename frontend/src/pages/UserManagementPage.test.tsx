@@ -48,7 +48,7 @@ describe("UserManagementPage", () => {
     );
   });
 
-  it("does not call the API for a non-UUID userId", async () => {
+  it("shows an inline userId error for a non-UUID userId and does not call the API", async () => {
     render(
       <MemoryRouter initialEntries={["/users"]}>
         <UserManagementPage client={client} />
@@ -64,9 +64,49 @@ describe("UserManagementPage", () => {
     fireEvent.click(screen.getByTestId("assign-role-button"));
 
     await waitFor(() =>
-      expect(screen.getByTestId("user-management-error")).toHaveTextContent("Invalid userId")
+      expect(screen.getByTestId("user-id-error")).toHaveTextContent("Invalid userId")
     );
     expect(screen.getByTestId("user-roles")).toHaveTextContent("");
+  });
+
+  it("shows an inline roleId error when assigning with an empty roleId", async () => {
+    render(
+      <MemoryRouter initialEntries={["/users"]}>
+        <UserManagementPage client={client} />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByTestId("user-id-input"), {
+      target: { value: VALID_USER_ID },
+    });
+    fireEvent.click(screen.getByTestId("assign-role-button"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("role-id-error")).toHaveTextContent(
+        "roleId is required"
+      )
+    );
+    expect(screen.getByTestId("user-roles")).toHaveTextContent("");
+  });
+
+  it("shows an inline permissionId error when granting with an empty permissionId", async () => {
+    render(
+      <MemoryRouter initialEntries={["/users"]}>
+        <UserManagementPage client={client} />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByTestId("grant-user-id-input"), {
+      target: { value: VALID_USER_ID },
+    });
+    fireEvent.click(screen.getByTestId("grant-permission-button"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("permission-id-error")).toHaveTextContent(
+        "permissionId is required"
+      )
+    );
+    expect(screen.getByTestId("user-permissions")).toHaveTextContent("");
   });
 
   it("grants permissions and renders them joined by comma", async () => {

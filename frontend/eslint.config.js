@@ -39,6 +39,6 @@ export default tseslint.config(
     },
   },
   {
-    ignores: ["dist", "node_modules", "dist-ssr", "*.config.*", "coverage"],
+    ignores: ["dist", "node_modules", "dist-ssr", "*.config.*", "coverage", ".stryker-tmp", "reports"],
   }
 );

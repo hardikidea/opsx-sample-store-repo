@@ -1,17 +1,23 @@
 objectives:
-- Add React auth context + useAuth() hook replacing AuthState prop-drilling (frontend-auth-context-20270102) — ARCHIVED, cycle complete
+- Implement frontend-form-validation-20270102: shared useForm hook + zod schemas, migrate all four forms (login, roles, permissions, user-management), remove validate*() models, map server 400 details inline per field. COMPLETE.
 
 blockers:
 - none
 
 progress:
-- Previous change openapi-contract-20270102 archived (1f22aff)
-- frontend-auth-context-20270102: propose 1d60525; apply TG0/TG1/TG2/TG3 all green; validation gate clean (habit-hooks, habit-hooks-review, stryker 100%, vitest 68/70 + 1 sandbox OOM env failure not a code failure); green commit b4d77ce closes auth-context mutation gate
-- Change archived: openspec/changes/frontend-auth-context-20270102 -> openspec/archive/frontend-auth-context-20270102 (git mv)
-- openspec validate --all --strict clean (exit 0)
-- snooze.json {} on main
+- Change archived cycle complete; commit 039880b feat: add shared useForm hook with zod validation for all frontend forms (36 files, working tree clean)
+- change.json: stage=applied, mutation green (useForm.ts 81.63% >= 80%), coaching clean
+- tasks.md: all TG0-TG3 tasks complete
+- zod ^4.6.7 added to frontend/package.json + lockfile
+- useForm.ts + 4 schemas + useForm.test.ts (9/9)
+- All four forms migrated; legacy *.model.ts deleted
+- Full frontend vitest: 93 passed, 17/17 files
+- tsc clean on new/changed files
+- habit-hooks check PASSED (exit 0); snooze.json {}
+- habit-hooks-review: CLEAN verdict
+- stryker: useForm.ts 81.63% >= 80% (design.md target met)
 
 pending:
-- none
+- none (ready for /opsx-flux-archive)
 
 last updated: 2027-01-02
