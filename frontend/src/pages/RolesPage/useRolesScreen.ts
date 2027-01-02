@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
-import { type ApiClient, formatApiError } from "../shared/lib/client";
+import { type ApiClient, formatApiError } from "../../shared/lib/client";
 import { z } from "zod";
-import { useForm } from "../shared/hooks/useForm";
-import { rolesSchema } from "../shared/lib/schemas/roles.schema";
+import { useForm } from "../../shared/hooks/useForm";
+import { rolesSchema } from "../../shared/lib/schemas/roles.schema";
 
 type Role = {
   id: string;

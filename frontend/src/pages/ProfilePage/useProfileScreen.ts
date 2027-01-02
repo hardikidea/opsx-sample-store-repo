@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { type ApiClient, formatApiError } from "../shared/lib/client";
+import { type ApiClient, formatApiError } from "../../shared/lib/client";
 import { formatList } from "./profile.model";
 
 type User = {

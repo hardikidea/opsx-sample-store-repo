@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { ApiClient } from "../shared/lib/client";
+import { ApiClient } from "../../shared/lib/client";
 import { usePermissionsScreen } from "./usePermissionsScreen";
 
 function json(status: number, body: unknown): Response {

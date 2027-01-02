@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { type ApiClient, formatApiError } from "../shared/lib/client";
+import { type ApiClient, formatApiError } from "../../shared/lib/client";
 import { z } from "zod";
-import { useForm } from "../shared/hooks/useForm";
-import { assignRoleSchema, grantPermissionSchema } from "../shared/lib/schemas/user-management.schema";
+import { useForm } from "../../shared/hooks/useForm";
+import { assignRoleSchema, grantPermissionSchema } from "../../shared/lib/schemas/user-management.schema";
 
 type AssignRoleValues = z.infer<typeof assignRoleSchema>;
 type GrantPermissionValues = z.infer<typeof grantPermissionSchema>;

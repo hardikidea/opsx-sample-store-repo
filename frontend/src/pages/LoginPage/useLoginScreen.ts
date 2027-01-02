@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { type AuthState } from "../features/auth";
-import { formatApiError } from "../shared/lib/client";
+import { type AuthState } from "../../features/auth";
+import { formatApiError } from "../../shared/lib/client";
 import { z } from "zod";
-import { useForm } from "../shared/hooks/useForm";
-import { loginSchema } from "../shared/lib/schemas/login.schema";
+import { useForm } from "../../shared/hooks/useForm";
+import { loginSchema } from "../../shared/lib/schemas/login.schema";
 
 type LoginValues = z.infer<typeof loginSchema>;
 

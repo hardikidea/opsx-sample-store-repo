@@ -1,4 +1,4 @@
-import { ApiClient } from "../shared/lib/client";
+import { ApiClient } from "../../shared/lib/client";
 import { useUserManagementScreen } from "./useUserManagementScreen";
 
 type Props = {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { ApiError } from "../shared/lib/client";
-import { type AuthState } from "../features/auth";
+import { ApiError } from "../../shared/lib/client";
+import { type AuthState } from "../../features/auth";
 import { useLoginScreen } from "./useLoginScreen";
 
 function makeAuth(loginImpl: (email: string, password: string) => Promise<void>): AuthState {
