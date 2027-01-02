@@ -2,17 +2,17 @@
   "template_version": 1,
   "change_id": "frontend-auth-context-20270102",
   "schema": "openspec-flux",
-  "stage": "design",
+  "stage": "apply",
   "source_proposal": "openspec/changes/frontend-auth-context-20270102/proposal.md",
   "source_spec": "openspec/changes/frontend-auth-context-20270102/spec.md",
   "source_design": "openspec/changes/frontend-auth-context-20270102/design.md",
   "mutation": {
     "runner": "stryker",
     "threshold": 80,
-    "result": "red",
-    "mutants_killed": null,
-    "mutants_total": null,
-    "score": null
+    "result": "passed",
+    "mutants_killed": 9,
+    "mutants_total": 9,
+    "score": 100.00
   },
   "coaching": {
     "habit_hooks_clean": false,
@@ -32,5 +32,5 @@
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "Propose stage complete: proposal.md (45/150), spec.md, design.md (121/250), tasks.md, change.json. Nullables not required — no new external I/O boundary; reuses existing TokenStorage.create()/createNull() and ApiClient.create()/createNull(). ui-ux-pro-max not applicable — no UI/design pages targeted. snooze.json {} on main."
+  "notes": "Apply complete: auth-context.tsx (AuthProvider + useAuth), main.tsx (AuthProvider wrapper), router.tsx (createRouter(client), RequireAuth uses useAuth), LoginPage.tsx (useAuth, no auth prop), plus tests. 68/68 vitest green. Stryker mutation 100.00% (9/9 killed, threshold 80). habit-hooks placeholder config errors out — pre-approved gap, recorded not clean. habit-hooks-review not spawned (depends on habit-hooks). snooze.json {} on main. Commits: 6f1a06b, dd08b62, 58776c8, 668c1a6, 60c9835."
 }
