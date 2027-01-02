@@ -1,22 +1,18 @@
 objectives:
 
-- Apply change structured-logging-winston-20270102 (replace console.* with winston structured logging) per design.md — APPLY COMPLETE
+- Apply change structured-logging-winston-20270102 (replace console.* with winston structured logging) per design.md — APPLY COMPLETE, ARCHIVED
 
 blockers:
 - none
 
 progress:
-- Propose stage complete: proposal.md (40/150), spec.md (31), design.md (52/250), tasks.md — under openspec/changes/structured-logging-winston-20270102/
-- TG0: Add winston + winston-daily-rotate-file deps, implement Logger.create() — committed (ff8f4fe, a9afa34)
-- TG1: Logger.createNull() tests, replace console.error in app.ts error handler, rate-limit fail-open, console.log in index.ts startup — committed (34dba52, 2f289b5, 02447b7, c9469e7)
-- TG2: Resilience try/catch + console-only fallback, file rotation config — committed (6e7a782)
-- TG3: Strengthened tests (file content checks, createLogMessage extraction), updated stryker config (excluded prisma.ts) — committed (8fee7b0, 2727272, befc018, 6a0d63a)
-- habit-hooks: clean ✓
-- stryker: 80.31% >= 80% ✓
-- vitest: 385/385 green ✓
-- tsc: no new errors ✓
+- Propose stage complete: proposal.md (40/150), spec.md (31), design.md (52/250), tasks.md
+- TG0-TG3 all committed and green; TG3 validation gate passed (habit-hooks clean, stryker 80.31% >= 80%, 385/385 vitest)
+- All commits pushed to origin/master (main): cb6b256
+- Change artifacts archived: openspec/changes/ -> openspec/archive/structured-logging-winston-20270102/ (commit cb6b256, with change.json)
+- Previous change (database-migrations-mysql-20270102) already archived and merged
 
 pending:
-- Deploy gate 3.4: human integrates and deploys TG3 to prod
+- none
 
 last updated: 2027-01-02
