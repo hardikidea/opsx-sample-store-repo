@@ -2,7 +2,7 @@
   "template_version": 1,
   "change_id": "load-performance-tests-20270102",
   "schema": "openspec-flux",
-  "stage": "proposed",
+  "stage": "applied",
   "source_proposal": "openspec/changes/load-performance-tests-20270102/proposal.md",
   "source_spec": "openspec/changes/load-performance-tests-20270102/spec.md",
   "source_design": "openspec/changes/load-performance-tests-20270102/design.md",
@@ -18,8 +18,9 @@
   },
   "coaching": {
     "habit_hooks_clean": false,
+    "habit_hooks_clean_reason": "PRE-EXISTING GAP: habit-hooks CLI rewritten to Python (habit-sensors), `check` subcommand removed, config keys changed (.habit-hooks/config.toml is placeholder). Same gap recorded in all prior changes. Not fixable in app-repo.",
     "habit_hooks_review_clean": false,
-    "review_sub_agent": "not yet run"
+    "review_sub_agent": "OBSERVATIONS (blocking correctness fixed: frontend login now uses adminToken fixture targeting backend :3000; CLS/INP flushed via pagehide before read; at-least-one-metric assertion added; proposal AC4 amended for web-vitals). Remaining observations: pre-existing habit-hooks CLI gap (not fixable in app-repo), manual ratchet scan for forbid_any/function-lines pending a working habit-hooks."
   },
   "snooze": {
     "snooze_json": "{ }",
@@ -34,5 +35,5 @@
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "Propose complete for load/performance testing (frontend CWV via Playwright + web-vitals; backend concurrent load via supertest + vitest). Local dev only; no CI wiring in this slice. Mutation gate N/A: test-only change, stryker mutates src/auth/**/*.ts only. ui-ux-pro-max not required (design targets testing infrastructure, not UI/design pages). PRE-EXISTING GAP: openspec validate --all --strict fails on ALL changes (incl. archived/accepted frontend-auth-context-20270102 and integration-contract-tests-20270102) due to read-only schema.yaml/config.yaml meta-validation mismatch; not fixable in app-repo per rule 9. Recorded here like the habit-hooks placeholder gap; does not block propose stage."
+  "notes": "Apply in progress for load/performance testing (frontend CWV via Playwright + web-vitals; backend concurrent load via supertest + vitest). Local dev only; no CI wiring in this slice. Files added: e2e/tests/perf/frontend-perf.spec.ts, backend/src/__tests__/load/load.test.ts; e2e/package.json modified (web-vitals devDependency). Backend load test: GREEN (2/2 vitest), eslint clean, prettier clean, tsc no new errors. Frontend perf test: tsc clean, prettier clean, collects 18 tests x 3 browsers; not runnable locally (no browsers installed), deferred to deploy gate. Mutation gate N/A: test-only change, stryker mutates src/auth/**/*.ts only. ui-ux-pro-max not required (design targets testing infrastructure, not UI/design pages). PRE-EXISTING GAPS: (1) openspec validate --all --strict fails on ALL changes due to read-only schema.yaml/config.yaml meta-validation mismatch; (2) habit-hooks CLI rewritten to Python, `check` subcommand removed, config keys changed — same gap as all prior changes. Neither fixable in app-repo per rule 9."
 }

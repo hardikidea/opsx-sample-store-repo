@@ -26,7 +26,7 @@ The enterprise-gaps-scratchpad lists "Load / performance tests" as a missing Tes
 - [ ] AC1: Frontend CWV measured on all pages + root, thresholds enforced — Verify: playwright test green
 - [ ] AC2: Backend /health and /auth/me handle 50 concurrent x 20 iterations — Verify: vitest green
 - [ ] AC3: Backend error-rate < 1% and p95 < 500ms — Verify: vitest green
-- [ ] AC4: No new dependencies; reuses Playwright + supertest+vitest — Verify: package.json unchanged
+- [ ] AC4: One new devDependency (web-vitals); otherwise reuses Playwright + supertest+vitest — Verify: e2e/package.json
 
 ## Approval
 - Control plane PR: pending
