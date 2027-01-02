@@ -7,6 +7,7 @@ blockers:
 - none
 
 progress:
+- e2e skill alignment (playwright-e2e.SKILL.md): audited e2e suite (POM, fixtures, selectors, assertions, config) against skill; fixed playwright.config.ts — actionTimeout 0 -> 10_000, added video: retain-on-failure, added html + json reporters (committed 5a80e36 + ba787a8 fix(e2e): align playwright config with E2E testing skill); tsc green; tests collect (24 x 3 browsers); prettier diff pre-existing (e2e double-quote style); live execution deferred to deploy gate (no browsers locally)
 - Change archived cycle complete; commit 6ec381d feat: add shared useForm hook with zod validation for all frontend forms (37 files, working tree clean)
 - change moved: openspec/changes/frontend-form-validation-20270102 -> openspec/archive/frontend-form-validation-20270102 (git mv)
 - change.json: stage=applied, mutation green (useForm.ts 81.63% >= 80%), coaching clean

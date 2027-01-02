@@ -285,3 +285,24 @@
 
 ## Mutation gate result
 - N/A (test-only change; no src/auth/**/*.ts implementation to mutate)
+
+---
+# Tasks: e2e-playwright-skill-alignment-20270102
+
+## Status: complete
+
+## Source
+- /Users/hardik.chauhan/Downloads/playwright-e2e.SKILL.md (Playwright E2E Testing skill)
+
+## TG1 — Audit + align e2e suite with skill (GREEN, committed 5a80e36)
+- [x] 1.1 Audit existing e2e suite (tests/, pages/, fixtures/, playwright.config.ts) against skill: POM, fixtures, web-first assertions, no waitForTimeout, selectors, config — all compliant except config timeouts
+- [x] 1.2 Fix playwright.config.ts: actionTimeout 0 -> 10_000 (infinite hang risk), add video: "retain-on-failure"
+- [x] 1.3 Fix playwright.config.ts: add html + json reporters per skill Configuration Best Practices
+- [x] 1.4 Verify: tsc --noEmit green; npx playwright test --list collects 24 tests x 3 browsers; prettier diff limited to e2e's pre-existing double-quote style (root .prettierignore excludes e2e/)
+- [x] 1.5 Commit fix(e2e): align playwright config with E2E testing skill — commits 5a80e36 + ba787a8
+
+## Last applied commit
+- ba787a8 fix(e2e): add html + json reporters per E2E testing skill
+
+## Deploy gate
+- None required — config-only change, no live services touched; live e2e execution deferred to integration-contract-tests-20270102 TG3 3.14 (backend requires AWS Secrets Manager)
