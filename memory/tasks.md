@@ -1,3 +1,38 @@
+# Tasks: frontend feature-sliced directory structure (frontend-structure-20270102)
+
+## Status: applied — awaiting /opsx-flux-archive
+
+## Source
+- design.md: openspec/changes/frontend-structure-20270102/design.md
+
+## TG1 — shared/ layer (GREEN, committed 6438a46)
+- [x] 1.1 Create shared/lib/client.ts + schemas/, shared/hooks/useForm.ts, shared/ui/, shared/utils/clock.ts with index.ts barrels; move tests colocated
+- [x] 1.2 Update all importers of api/, lib/, components/, infrastructure/clock to shared/ paths
+- [x] 1.3 Delete api/, lib/, components/, infrastructure/clock.ts; tsc + vitest green — commit
+
+## TG2 — features/auth/ (GREEN, committed ff3e7d9)
+- [x] 2.1 Create features/auth/ (auth-context.tsx, hooks/useAuth.ts, store/auth-state.ts, services/storage.ts, index.ts barrel) with colocated tests
+- [x] 2.2 Update all importers of auth/ to ../features/auth
+- [x] 2.3 Delete auth/; tsc + vitest green — commit
+
+## TG3 — app/ + pages/ + assets/ (GREEN, committed 9d669ed)
+- [x] 3.1 Move main.tsx, App.tsx, router.tsx to app/; move unhandled-rejection.* to app/
+- [x] 3.2 Move pages/* into page folders with index.ts barrels; colocate tests
+- [x] 3.3 Move index.css to assets/; update all imports; delete old locations + empty folders
+- [x] 3.4 tsc + vitest green — commit
+
+## TG4 — validation (GREEN)
+- [x] 4.1 frontend npm test: 98 tests green
+- [x] 4.2 tsc clean; eslint --max-warnings 0 clean
+- [x] 4.3 habit-hooks check: not installed — pre-approved placeholder gap (see decisions.md)
+
+## Last applied commit
+- 9d669ed feat: move entry, router and pages into app/ and page folders with barrels
+
+## Mutation gate result
+- N/A (pure restructure; no TS runtime logic added or changed)
+
+---
 # Tasks: OpenAPI contract — backend endpoint documentation (openapi-contract-20270102)
 
 ## Status: archived — cycle complete
