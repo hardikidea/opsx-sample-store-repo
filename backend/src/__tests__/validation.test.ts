@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
 import { validate } from "../validation/index.js";
+import { ValidationError } from "../errors/app-error.js";
 import {
   registerSchema,
   loginSchema,
@@ -30,10 +31,15 @@ function fakeRes() {
 }
 
 function fakeNext() {
-  const next = () => {
+  let err: unknown = null;
+  const next = (e?: unknown) => {
+    if (e !== undefined) {
+      err = e;
+    }
     next.called = true;
   };
   next.called = false;
+  next.error = () => err;
   return next;
 }
 
@@ -42,7 +48,7 @@ function fakeReq(body = {}, query = {}, params = {}) {
 }
 
 describe("validate middleware", () => {
-  it("responds 400 with validation details for an invalid body and does not call next", () => {
+  it("throws ValidationError for an invalid body and does not respond directly", () => {
     const schema = z.object({
       body: z.object({
         email: z.string().email(),
@@ -54,18 +60,21 @@ describe("validate middleware", () => {
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);
-    expect(next.called).toBe(false);
-    expect(res.statusCode).toBe(400);
-    expect(res.body).toEqual({
-      error: "validation failed",
-      details: [
-        { path: ["email"], message: "Invalid email address" },
-        { path: ["password"], message: expect.any(String) },
-      ],
-    });
+    expect(next.called).toBe(true);
+    expect(res.statusCode).toBe(200); // middleware does not respond directly
+    expect(res.body).toBeNull();
+    const err = next.error();
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).statusCode).toBe(400);
+    expect((err as ValidationError).code).toBe("VALIDATION_ERROR");
+    const details = (err as ValidationError).details;
+    expect(details).toEqual([
+      { path: ["email"], message: "Invalid email address" },
+      { path: ["password"], message: expect.any(String) },
+    ]);
   });
 
-  it("responds 400 for an invalid query parameter", () => {
+  it("throws ValidationError for an invalid query parameter", () => {
     const schema = z.object({
       query: z.object({ limit: z.number() }),
     });
@@ -74,15 +83,19 @@ describe("validate middleware", () => {
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);
-    expect(next.called).toBe(false);
-    expect(res.statusCode).toBe(400);
-    expect(res.body).toEqual({
-      error: "validation failed",
-      details: [{ path: ["limit"], message: "Invalid input: expected number, received string" }],
-    });
+    expect(next.called).toBe(true);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toBeNull();
+    const err = next.error();
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).statusCode).toBe(400);
+    expect((err as ValidationError).code).toBe("VALIDATION_ERROR");
+    expect((err as ValidationError).details).toEqual([
+      { path: ["limit"], message: "Invalid input: expected number, received string" },
+    ]);
   });
 
-  it("responds 400 for invalid route params", () => {
+  it("throws ValidationError for invalid route params", () => {
     const schema = z.object({
       params: z.object({ id: z.string().uuid() }),
     });
@@ -91,15 +104,19 @@ describe("validate middleware", () => {
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);
-    expect(next.called).toBe(false);
-    expect(res.statusCode).toBe(400);
-    expect(res.body).toEqual({
-      error: "validation failed",
-      details: [{ path: ["id"], message: "Invalid UUID" }],
-    });
+    expect(next.called).toBe(true);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toBeNull();
+    const err = next.error();
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).statusCode).toBe(400);
+    expect((err as ValidationError).code).toBe("VALIDATION_ERROR");
+    expect((err as ValidationError).details).toEqual([
+      { path: ["id"], message: "Invalid UUID" },
+    ]);
   });
 
-  it("calls next and leaves the request untouched for valid input", () => {
+  it("calls next with no error and leaves the request untouched for valid input", () => {
     const schema = z.object({
       body: z.object({ email: z.string().email() }),
     });
@@ -113,11 +130,12 @@ describe("validate middleware", () => {
     const next = fakeNext();
     mw(req, res, next);
     expect(next.called).toBe(true);
+    expect(next.error()).toBeNull();
     expect(res.statusCode).toBe(200);
     expect(res.body).toBeNull();
   });
 
-  it("reports failures from every validated target", () => {
+  it("throws ValidationError from every validated target", () => {
     const schema = z.object({
       body: z.object({ email: z.string().email() }),
       query: z.object({ limit: z.number() }),
@@ -127,70 +145,83 @@ describe("validate middleware", () => {
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);
-    expect(next.called).toBe(false);
-    expect(res.statusCode).toBe(400);
-    expect(res.body.details).toEqual([
+    expect(next.called).toBe(true);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toBeNull();
+    const err = next.error() as ValidationError;
+    expect(err.statusCode).toBe(400);
+    expect(err.code).toBe("VALIDATION_ERROR");
+    expect(err.details).toEqual([
       { path: ["email"], message: expect.any(String) },
       { path: ["limit"], message: expect.any(String) },
     ]);
   });
 
-  it("rejects a short password via registerSchema", () => {
+  it("throws ValidationError via registerSchema for a short password", () => {
     const mw = validate(registerSchema);
     const req = fakeReq({ email: "alice@example.com", password: "short" });
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);
-    expect(next.called).toBe(false);
-    expect(res.statusCode).toBe(400);
-    const pwDetails = (res.body as { details: { path: string[]; message: string }[] }).details;
+    expect(next.called).toBe(true);
+    const err = next.error() as ValidationError;
+    expect(err.statusCode).toBe(400);
+    expect(err.code).toBe("VALIDATION_ERROR");
+    const pwDetails = err.details;
     expect(pwDetails.some((d) => d.path.join(".") === "password")).toBe(true);
   });
 
-  it("accepts a valid registration via registerSchema", () => {
+  it("calls next with no error via registerSchema for valid input", () => {
     const mw = validate(registerSchema);
     const req = fakeReq({ email: "alice@example.com", password: "password123" });
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);
     expect(next.called).toBe(true);
+    expect(next.error()).toBeNull();
     expect(res.statusCode).toBe(200);
   });
 
-  it("rejects an invalid email via loginSchema", () => {
+  it("throws ValidationError via loginSchema for an invalid email", () => {
     const mw = validate(loginSchema);
     const req = fakeReq({ email: "not-an-email", password: "password123" });
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);
-    expect(next.called).toBe(false);
-    expect(res.statusCode).toBe(400);
-    const emailDetails = (res.body as { details: { path: string[]; message: string }[] }).details;
+    expect(next.called).toBe(true);
+    const err = next.error() as ValidationError;
+    expect(err.statusCode).toBe(400);
+    expect(err.code).toBe("VALIDATION_ERROR");
+    const emailDetails = err.details;
     expect(emailDetails.some((d) => d.path.join(".") === "email")).toBe(true);
   });
 
-  it("accepts a valid login via loginSchema", () => {
+  it("calls next with no error via loginSchema for valid input", () => {
     const mw = validate(loginSchema);
     const req = fakeReq({ email: "alice@example.com", password: "password123" });
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);
     expect(next.called).toBe(true);
+    expect(next.error()).toBeNull();
     expect(res.statusCode).toBe(200);
   });
 
-  it("rejects invalid userId/permissionId params via userIdPermissionIdParamsSchema", () => {
+  it("throws ValidationError via userIdPermissionIdParamsSchema for invalid params", () => {
     const mw = validate(userIdPermissionIdParamsSchema);
     const req = fakeReq({}, {}, { userId: "not-a-uuid", permissionId: "also-not" });
     const res = fakeRes();
     const next = fakeNext();
     mw(req, res, next);
-    expect(next.called).toBe(false);
-    expect(res.statusCode).toBe(400);
-    expect(res.body.error).toBe("validation failed");
+    expect(next.called).toBe(true);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toBeNull();
+    const err = next.error() as ValidationError;
+    expect(err.statusCode).toBe(400);
+    expect(err.code).toBe("VALIDATION_ERROR");
   });
 
-  it("accepts valid userId/permissionId params via userIdPermissionIdParamsSchema", () => {
+  it("calls next with no error via userIdPermissionIdParamsSchema for valid input", () => {
     const mw = validate(userIdPermissionIdParamsSchema);
     const req = fakeReq(
       {},
@@ -201,6 +232,7 @@ describe("validate middleware", () => {
     const next = fakeNext();
     mw(req, res, next);
     expect(next.called).toBe(true);
+    expect(next.error()).toBeNull();
     expect(res.statusCode).toBe(200);
   });
 });

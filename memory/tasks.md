@@ -1,17 +1,44 @@
-# Tasks: Structured logging — replace console.* with winston
+# Tasks: Structured error handling — beyond generic 500 catch-all
 
-## Status: complete — archived
+## Status: in progress — TG0 applied (commit 5395a7a), TG0 deploy gate awaiting human
 
 ## Source
-- design.md: openspec/archive/structured-logging-winston-20270102/design.md
+- design.md: openspec/changes/structured-error-handling-20270102/design.md
 
 ## Merge to main
-- All commits on origin/master (main); pushed (cb6b256); habit-hooks clean; snooze.json {}
+- none yet
 
-## Archive stage — complete
-- [x] review-code against base ref (origin/master) — spec/intent + code quality pass; all console.* replaced with winston logger
-- [x] documentation-review — no drift, no duplication, budgets within limits (proposal 40/150, design 52/250), single source of truth
-- [x] Tests pass — 385/385 vitest green; stryker 80.31% >= 80% on design.md targets
-- [x] Merge to main — pushed to origin/master (cb6b256)
-- [x] Moved change artifact to openspec/archive/structured-logging-winston-20270102/ (commit cb6b256, with change.json)
-- [x] Retro — environment improvements only, no code changes (memory updated)
+## TG0 — Backend error classes + error handler (applied)
+- [x] 0.1 Write failing test: AppError subclasses expose fixed statusCode/code — commit 135a963
+- [x] 0.2 Implement backend/src/errors/app-error.ts — commit 135a963
+- [x] 0.3 Write failing test: errorHandler maps AppError → 4xx + warn, unexpected → 500 sanitized + error, no stack leak — commit 5395a7a
+- [x] 0.4 Implement errorHandler(logger) in app.ts — commit 5395a7a
+- [ ] 0.5 Deploy gate: human integrates and deploys TG0 to dev. Do not start TG1. — awaiting human deploy
+
+## TG1 — Validation middleware + controller migrations (pending)
+- [ ] 1.1 Write failing test: validation middleware throws ValidationError(details) — pending
+- [ ] 1.2 Update validation middleware to throw ValidationError — pending
+- [ ] 1.3 Write failing test: controller throws ConflictError/NotFoundError/UnauthorizedError — pending
+- [ ] 1.4 Migrate controllers (auth duplicate→Conflict, missing→NotFound, bad creds→Unauthorized, rbac/mfa known failures) — pending
+- [ ] 1.5 Deploy gate: human integrates and deploys TG1 to dev. Do not start TG2. — awaiting human deploy
+
+## TG2 — Frontend ApiError.code + formatApiError (pending)
+- [ ] 2.1 Write failing test: ApiError carries code; formatApiError prefers code, returns details for 400 — pending
+- [ ] 2.2 Implement ApiError.code + formatApiError code-preference + details — pending
+- [ ] 2.3 Wire useLoginScreen/useRolesScreen to render per-field details — pending
+- [ ] 2.4 Deploy gate: human integrates and deploys TG2 to dev. Do not start TG3. — awaiting human deploy
+
+## TG3 — Frontend error boundary + unhandledRejection (pending)
+- [ ] 3.1 Write failing test: top-level error boundary catches render errors and shows reload fallback — pending
+- [ ] 3.2 Implement error boundary + unhandledRejection handler — pending
+- [ ] 3.3 Mount error boundary at app root; register unhandledRejection handler — pending
+- [ ] 3.4 Deploy gate: human integrates and deploys TG3 to dev. Do not start TG4. — awaiting human deploy
+
+## TG4 — Validation gate (pending)
+- [ ] 4.1 habit-hooks clean on backend/src/errors/ and frontend error boundary — pending
+- [ ] 4.2 stryker mutation score >= 80% on design.md targets — pending
+- [ ] 4.3 All vitest tests green (backend npm test, frontend npm test) — pending
+- [ ] 4.4 Deploy gate: human integrates and deploys TG4 to prod — awaiting human deploy
+
+## Last applied commit
+- 135a963 apply TG0.1-0.2: AppError taxonomy (green)

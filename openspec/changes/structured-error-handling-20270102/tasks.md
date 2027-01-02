@@ -17,11 +17,11 @@ Acceptance criteria (one automated test per criterion):
 - [ ] AC7: habit-hooks clean on backend/src/errors/ and frontend error boundary — Verify: habit-hooks check
 
 ## TG0 — Backend error classes + error handler (TDD red first)
-- [ ] 0.1 Write failing test: AppError subclasses expose fixed statusCode/code — Verify: red, vitest `app-error` — prerequisite: none
-- [ ] 0.2 Implement `backend/src/errors/app-error.ts` (AppError base + subclasses) — Verify: green, vitest `app-error` — prerequisite: 0.1
-- [ ] 0.3 Write failing test: errorHandler maps AppError → 4xx + warn, unexpected → 500 sanitized + error, no stack leak — Verify: red, vitest `app.error-handler` — prerequisite: 0.2
-- [ ] 0.4 Implement `errorHandler(logger)` in `app.ts` — Verify: green, vitest `app.error-handler` — prerequisite: 0.3
-- [ ] 0.5 Deploy gate: human integrates and deploys TG0 to dev. Do not start TG1.
+- [x] 0.1 Write failing test: AppError subclasses expose fixed statusCode/code — Verify: red, vitest `app-error` — prerequisite: none — commit 135a963
+- [x] 0.2 Implement `backend/src/errors/app-error.ts` (AppError base + subclasses) — Verify: green, vitest `app-error` — prerequisite: 0.1 — commit 135a963
+- [x] 0.3 Write failing test: errorHandler maps AppError → 4xx + warn, unexpected → 500 sanitized + error, no stack leak — Verify: red, vitest `app.error-handler` — prerequisite: 0.2 — commit 5395a7a
+- [x] 0.4 Implement `errorHandler(logger)` in `app.ts` — Verify: green, vitest `app.error-handler` — prerequisite: 0.3 — commit 5395a7a
+- [ ] 0.5 Deploy gate: human integrates and deploys TG0 to dev. Do not start TG1. — awaiting human deploy
 
 ## TG1 — Validation middleware + controller migrations (TDD red first)
 - [ ] 1.1 Write failing test: validation middleware throws ValidationError(details), handler returns {error, code:"VALIDATION_ERROR", details} — Verify: red, vitest `validation` — prerequisite: 0.4
