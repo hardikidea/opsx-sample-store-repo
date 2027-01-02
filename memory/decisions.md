@@ -1,3 +1,4 @@
 # Decisions
 
 - Per rule 14, per-change artifacts live under openspec/changes/<change-id>/, never specs/. Relocated openspec-flux-schema-20270101 artifacts (proposal, spec, design, tasks + change.json) from specs/ to openspec/changes/openspec-flux-schema-20270101/ (commit 90a347c).
+- Strengthened openspec-store/rules/core.md rule 13 (Task groups & commit discipline) with explicit execution-plane safeguards for opsx-sample-store-repo: one green commit per task, mandatory pause at deploy gates (no auto-advance), no self-announced final handoff, read memory/ at session start, update memory/tasks.md incrementally. Added reverse link from rule 13 to opsx-sample-store-repo/AGENTS.md. Source of truth remains openspec-store/rules/core.md; changes promote via scripts/promote.sh → PR → merge → re-sync.
