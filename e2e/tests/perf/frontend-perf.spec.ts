@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures/test-fixtures';
-import { readFileSync } from 'node:fs';
 
 const CWV_THRESHOLDS = { LCP: 2500, CLS: 0.1, INP: 200 };
 
@@ -27,7 +26,6 @@ const webVitalsPath = new URL(
   '../../node_modules/web-vitals/dist/web-vitals.iife.js',
   import.meta.url
 ).pathname;
-const webVitalsCode = readFileSync(webVitalsPath, 'utf-8');
 
 const setupScript = `
   (function() {
@@ -49,7 +47,9 @@ async function seedToken(page: Page, token: string | undefined): Promise<void> {
 }
 
 async function installWebVitals(page: Page): Promise<void> {
-  await page.addInitScript({ content: webVitalsCode });
+  // Playwright reads and injects the script before each navigation; no raw
+  // file I/O in test code (avoids a test-file stub per rule 8 Nullables).
+  await page.addInitScript({ path: webVitalsPath });
   await page.addInitScript({ content: setupScript });
 }
 
@@ -66,14 +66,14 @@ function assertCwv(name: string, metrics: CwvMetrics | null): void {
     throw new Error(`[${name}] no web-vitals metrics captured (all undefined)`);
   }
   const { LCP, CLS, INP } = metrics;
-  const captured = [LCP, CLS, INP].filter((m) => m !== undefined);
-  if (captured.length === 0) {
-    throw new Error(`[${name}] no web-vitals metrics captured (all undefined)`);
+  // Spec: LCP is always reported on page load — enforce it unconditionally.
+  if (LCP === undefined) {
+    throw new Error(`[${name}] LCP metric not captured by web-vitals`);
   }
-  if (LCP !== undefined) {
-    console.log(`[${name}] LCP: ${LCP.toFixed(0)}ms`);
-    expect(LCP).toBeLessThan(CWV_THRESHOLDS.LCP);
-  }
+  console.log(`[${name}] LCP: ${LCP.toFixed(0)}ms`);
+  expect(LCP).toBeLessThan(CWV_THRESHOLDS.LCP);
+  // CLS finalizes on pagehide (flushed above); INP requires user interaction.
+  // Enforce each when web-vitals reports it; skip when undefined.
   if (CLS !== undefined) {
     console.log(`[${name}] CLS: ${CLS.toFixed(4)}`);
     expect(CLS).toBeLessThan(CWV_THRESHOLDS.CLS);
@@ -92,7 +92,9 @@ test.describe('frontend Core Web Vitals', () => {
       await installWebVitals(page);
 
       await page.goto(path);
-      await page.waitForLoadState('networkidle');
+      // networkidle with a bounded timeout; pages with background polling may
+      // never settle, so cap the wait rather than hang indefinitely.
+      await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
 
       const metrics = await flushAndReadCwv(page);
       assertCwv(name, metrics);
