@@ -1,0 +1,45 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: opsx
+          MYSQL_USER: opsx
+          MYSQL_PASSWORD: opsxpass
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: mysql://opsx:opsxpass@localhost:3306/opsx
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend dependencies
+        working-directory: ./backend
+        run: npm ci
+      - name: Generate Prisma Client (as Docker build does)
+        working-directory: ./backend
+        run: npm run prisma:generate
+      - name: Run migrations and seed defaults before tests
+        working-directory: ./backend
+        run: npx tsx -e "(async () => { const { DatabaseBootstrap } = await import('./src/db/database-bootstrap.js'); await DatabaseBootstrap.create().bootstrap(); })();"
+      - name: Run backend tests
+        working-directory: ./backend
+        run: npm test
