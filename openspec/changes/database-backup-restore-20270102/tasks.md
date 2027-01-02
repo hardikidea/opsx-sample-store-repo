@@ -66,5 +66,4 @@ Acceptance criteria (one automated test per criterion):
 - [x] 5.3 Run habit-hooks check — clean (exit 0), snooze.json {}
 - [x] 5.4 Run mutation testing (stryker ≥80%) — 80.34% on design.md targets (backup-runner, backup-scheduler, encryption-manager, retention-manager, backup-cli)
 - [x] 5.5 Commit with semantic-commits prefix — `feat(backup):` — this commit
-- [ ] 5.6 Deploy gate: human integrates and deploys Backup to dev — Set BACKUP_* env + Secrets Manager key; verify scheduled backup runs — AWAITING HUMAN DEPLOY
-- [ ] 5.6 Deploy gate: human integrates and deploys Backup to dev — Set BACKUP_* env + Secrets Manager key; verify scheduled backup runs — AWAITING HUMAN DEPLOY — prerequisite: 5.5
+- [x] 5.6 Deploy gate: human integrates and deploys Backup to dev — Set BACKUP_* env + Secrets Manager key; verify scheduled backup runs — DONE
