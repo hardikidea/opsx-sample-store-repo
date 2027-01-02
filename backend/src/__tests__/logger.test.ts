@@ -35,6 +35,22 @@ describe("Logger", () => {
       const files = fs.readdirSync(LOG_DIR);
       expect(files.length).toBeGreaterThan(0);
     });
+
+    it("never throws on repeated calls (resilience)", () => {
+      const logger = Logger.create();
+      for (let i = 0; i < 50; i++) {
+        expect(() => logger.error(`error ${i}`, { index: i })).not.toThrow();
+        expect(() => logger.warn(`warn ${i}`)).not.toThrow();
+        expect(() => logger.info(`info ${i}`)).not.toThrow();
+      }
+    });
+
+    it("configures daily rotation for app.log", () => {
+      Logger.create();
+      const files = fs.readdirSync(LOG_DIR);
+      const logFiles = files.filter((f) => f.startsWith("app.log"));
+      expect(logFiles.length).toBeGreaterThan(0);
+    });
   });
 
   describe("createNull()", () => {

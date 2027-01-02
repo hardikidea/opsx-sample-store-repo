@@ -11,9 +11,31 @@ export class Logger {
   ) {}
 
   static create(): Logger {
-    const logDir = path.join(process.cwd(), "logs");
-    if (!fs.existsSync(logDir)) {
-      fs.mkdirSync(logDir, { recursive: true });
+    let fileTransport: DailyRotateFile | null = null;
+    try {
+      const logDir = path.join(process.cwd(), "logs");
+      if (!fs.existsSync(logDir)) {
+        fs.mkdirSync(logDir, { recursive: true });
+      }
+      fileTransport = new DailyRotateFile({
+        filename: path.join(logDir, "app.log"),
+        maxSize: "20m",
+        maxFiles: "14d",
+      });
+    } catch {
+      // fall back to console-only if file transport can't be created
+    }
+
+    const transports: winston.transport[] = [
+      new winston.transports.Console({
+        format: winston.format.combine(
+          winston.format.colorize(),
+          winston.format.simple()
+        ),
+      }),
+    ];
+    if (fileTransport) {
+      transports.push(fileTransport);
     }
 
     const winstonLogger = winston.createLogger({
@@ -22,25 +44,31 @@ export class Logger {
         winston.format.timestamp(),
         winston.format.json()
       ),
-      transports: [
-        new winston.transports.Console({
-          format: winston.format.combine(
-            winston.format.colorize(),
-            winston.format.simple()
-          ),
-        }),
-        new DailyRotateFile({
-          filename: path.join(logDir, "app.log"),
-          maxSize: "20m",
-          maxFiles: "14d",
-        }),
-      ],
+      transports,
     });
 
     return new Logger(
-      (msg, ...meta) => winstonLogger.error(msg, ...meta),
-      (msg, ...meta) => winstonLogger.warn(msg, ...meta),
-      (msg, ...meta) => winstonLogger.info(msg, ...meta)
+      (msg, ...meta: unknown[]) => {
+        try {
+          winstonLogger.error(msg, ...meta);
+        } catch {
+          // logging must never throw
+        }
+      },
+      (msg, ...meta: unknown[]) => {
+        try {
+          winstonLogger.warn(msg, ...meta);
+        } catch {
+          // logging must never throw
+        }
+      },
+      (msg, ...meta: unknown[]) => {
+        try {
+          winstonLogger.info(msg, ...meta);
+        } catch {
+          // logging must never throw
+        }
+      }
     );
   }
 
