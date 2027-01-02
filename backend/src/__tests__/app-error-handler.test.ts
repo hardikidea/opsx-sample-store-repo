@@ -50,11 +50,10 @@ describe("app error handler", () => {
 
     handler(new ConflictError("email already registered"), req, res, next);
 
+    const body = res.json.mock.calls[0][0];
     expect(res.status).toHaveBeenCalledWith(409);
-    expect(res.json).toHaveBeenCalledWith({
-      error: "email already registered",
-      code: "CONFLICT",
-    });
+    expect(body).toEqual({ error: "email already registered", code: "CONFLICT" });
+    expect(body).not.toHaveProperty("details");
     expect(next).not.toHaveBeenCalled();
   });
 

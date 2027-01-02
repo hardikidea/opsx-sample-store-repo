@@ -4,10 +4,12 @@ export default {
   packageManager: "npm",
   mutate: [
     "src/db/**/*.ts",
+    "src/errors/**/*.ts",
     "src/infrastructure/**/*.ts",
     "!src/infrastructure/prisma.ts",
     "src/app.ts",
     "src/middleware/**/*.ts",
+    "src/validation/**/*.ts",
     "src/index.ts",
     "!**/__tests__/**",
     "!**/*.test.ts",
