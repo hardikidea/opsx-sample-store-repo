@@ -1,19 +1,23 @@
 objectives:
-- Add OpenAPI 3.1 YAML contract documenting all backend endpoints per change openapi-contract-20270102 — ARCHIVED, cycle complete
+- Add React auth context + useAuth() hook replacing AuthState prop-drilling (frontend-auth-context-20270102) — APPLY STAGE IN PROGRESS
 
 blockers:
 - none
 
 progress:
-- Previous change structured-logging-winston-20270102 archived (cb6b256)
-- Previous change structured-error-handling-20270102 archived (edd18c3)
-- Propose stage complete for openapi-contract-20270102: proposal.md (33/150), spec.md (61), design.md (41/250), tasks.md, change.json — committed 798d835
-- TG0 applied: openapi.yaml (842 lines) + backend/src/__tests__/openapi.contract.test.ts (31 tests, all green); full backend suite 426/426; committed 59aa525
-- Artifact archived: openspec/changes/openapi-contract-20270102/ -> openspec/archive/openapi-contract-20270102/ — committed 1f22aff
-- openspec validate --all --strict — clean (exit 0)
+- Previous change openapi-contract-20270102 archived (1f22aff)
+- Propose stage complete for frontend-auth-context-20270102: committed 1d60525
+- TG0 applied (6f1a06b + dd08b62): AuthProvider + useAuth hook + AuthProvider wired in main.tsx; 68/68 vitest green
+- Apply implementation complete in working tree: auth-context.tsx, auth-context.test.tsx, main.tsx, router.tsx, router.test.tsx, LoginPage.tsx, LoginPage.test.tsx all updated
+- Fixed main.tsx type mismatch: createRouter(client) instead of createRouter(client, auth); removed unused createAuthState import/construction
 - snooze.json {} on main
 
 pending:
-- none
+- Run remaining vitest tests (router.test.tsx, LoginPage.test.tsx)
+- Run habit-hooks check on frontend/src/
+- Run stryker mutation testing on auth-context.tsx (>= 80%)
+- Commit all implementation changes
+- Deploy gate 0.4: human integrates and deploys TG0 to dev. Do not start TG1 until confirmed.
+- After deploy: TG1 router/RequireAuth from context; TG2 pages via useAuth(); TG3 validation gate.
 
 last updated: 2027-01-02

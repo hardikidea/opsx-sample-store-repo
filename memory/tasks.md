@@ -35,6 +35,47 @@
 ## Decision
 - RBAC routes mounted under /auth (app.ts mounts authRouter at /auth), so openapi.yaml paths use /auth/rbac/... to match routes.ts; spec.md's /rbac/... prefix corrected at apply per design.md task 0.3.
 
+---
+
+# Tasks: frontend React auth context + useAuth hook (frontend-auth-context-20270102)
+
+## Status: in progress — apply stage, implementation complete, uncommitted
+
+## Source
+- design.md: openspec/changes/frontend-auth-context-20270102/design.md
+
+## Merge to main
+- Pre-apply commit 1d60525 bundles proposal/spec/design/tasks/change.json (no implementation code)
+
+## TG0 — Auth context + useAuth hook (deploy gate 0 — awaiting human deploy)
+- [x] 0.1 Write failing test: useAuth() returns full surface from context — auth-context.test.ts red — committed 6f1a06b
+- [x] 0.2 Implement AuthProvider + useAuth() — auth-context.tsx green — committed 6f1a06b
+- [x] 0.3 Wire AuthProvider in main.tsx — committed dd08b62
+- [x] 0.4 Implement complete in working tree: auth-context.tsx (onNavigate prop), main.tsx (createRouter(client) fix), router.tsx (createRouter(client), RequireAuth uses useAuth), LoginPage.tsx (useAuth, no auth prop), router.test.tsx, LoginPage.test.tsx, auth-context.test.tsx
+- [ ] 0.5 Deploy gate: human integrates and deploys TG0 to dev. Do not start TG1. — AWAITING HUMAN DEPLOY
+
+## TG1 — Router + RequireAuth read from context (deploy gate 1)
+- [x] 1.1 Write failing test: RequireAuth redirects without token via context — router.test.tsx red — implemented in working tree
+- [x] 1.2 Implement createRouter(client) without auth param; RequireAuth uses useAuth() — router.test.tsx green — implemented in working tree
+- [ ] 1.3 Deploy gate: human integrates and deploys TG1 to dev. Do not start TG2.
+
+## TG2 — Pages read auth via useAuth() (deploy gate 2)
+- [x] 2.1 Write failing test: LoginPage calls useAuth(), no auth prop — LoginPage.test.tsx red — implemented in working tree
+- [x] 2.2 Implement LoginPage using useAuth(); remove auth prop — LoginPage.test.tsx green — implemented in working tree
+- [ ] 2.3 Deploy gate: human integrates and deploys TG2 to dev. Do not start TG3.
+
+## TG3 — Validation gate (deploy gate 3)
+- [ ] 3.1 habit-hooks clean on frontend/src/
+- [ ] 3.2 stryker mutation score >= 80% on design.md targets (auth-context.tsx)
+- [ ] 3.3 All vitest tests green — frontend/npm test
+- [ ] 3.4 Deploy gate: human integrates and deploys TG3 to prod
+
+## Last applied commit
+- none (change not yet applied — implementation in working tree, uncommitted)
+
+## Mutation gate result
+- red (not yet run) at 2027-01-02
+
 ## Retro (environment improvements only, no code changes)
 - habit-hooks placeholder config errors out — wire backend for real coaching
 - snooze.json {} on main — no unapproved snoozes

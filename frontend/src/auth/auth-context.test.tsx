@@ -30,7 +30,9 @@ describe("AuthProvider / useAuth", () => {
   function renderUseAuth() {
     return renderHook(() => useAuth(), {
       wrapper: ({ children }: { children: ReactNode }) => (
-        <AuthProvider storage={storage} client={client}>{children}</AuthProvider>
+        <AuthProvider storage={storage} client={client} onNavigate={() => {}}>
+          {children}
+        </AuthProvider>
       ),
     });
   }

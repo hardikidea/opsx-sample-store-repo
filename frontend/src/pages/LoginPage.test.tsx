@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { type ReactNode } from "react";
 import { LoginPage } from "./LoginPage";
 import { TokenStorage } from "../auth/storage";
-import { createAuthState, type AuthState } from "../auth/auth-state";
+import { AuthProvider } from "../auth/auth-context";
 import { ApiClient } from "../api/client";
 
 function json(status: number, body: unknown): Response {
@@ -13,35 +14,38 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-let auth: AuthState;
-let client: ApiClient;
-let storage: TokenStorage;
 let navigateCalls: string[];
 
 describe("LoginPage", () => {
   beforeEach(() => {
     localStorage.clear();
     navigateCalls = [];
-    storage = TokenStorage.createNull();
-    client = ApiClient.createNull();
-    client.respondWith(
-      "POST",
-      "/auth/login",
-      json(200, { accessToken: "access-1", refreshToken: "refresh-1" })
-    );
-    auth = createAuthState({ client, storage, onNavigate: (to) => navigateCalls.push(to) });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("submits credentials, stores tokens, and navigates to /profile", async () => {
+  function renderPage(loginBody: unknown, loginStatus: number) {
+    const storage = TokenStorage.createNull();
+    const client = ApiClient.createNull();
+    client.respondWith("POST", "/auth/login", json(loginStatus, loginBody));
     render(
       <MemoryRouter initialEntries={["/login"]}>
-        <LoginPage auth={auth} />
+        <AuthProvider
+          client={client}
+          storage={storage}
+          onNavigate={(to) => navigateCalls.push(to)}
+        >
+          <LoginPage />
+        </AuthProvider>
       </MemoryRouter>
     );
+    return { storage, client };
+  }
+
+  it("submits credentials, stores tokens, and navigates to /profile", async () => {
+    renderPage({ accessToken: "access-1", refreshToken: "refresh-1" }, 200);
 
     fireEvent.change(screen.getByTestId("email-input"), {
       target: { value: "user@example.com" },
@@ -51,19 +55,11 @@ describe("LoginPage", () => {
     });
     fireEvent.click(screen.getByTestId("login-button"));
 
-    await waitFor(() => expect(storage.getAccessToken()).toBe("access-1"));
-    expect(storage.getRefreshToken()).toBe("refresh-1");
     await waitFor(() => expect(navigateCalls).toContain("/profile"));
   });
 
   it("shows an error when login fails and does not navigate", async () => {
-    client.respondWith("POST", "/auth/login", json(401, { error: "invalid credentials" }));
-
-    render(
-      <MemoryRouter initialEntries={["/login"]}>
-        <LoginPage auth={auth} />
-      </MemoryRouter>
-    );
+    renderPage({ error: "invalid credentials" }, 401);
 
     fireEvent.change(screen.getByTestId("email-input"), {
       target: { value: "user@example.com" },

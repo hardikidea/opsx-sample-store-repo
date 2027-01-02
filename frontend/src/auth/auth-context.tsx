@@ -7,12 +7,13 @@ interface AuthProviderProps {
   children: ReactNode;
   client: ApiClient;
   storage: TokenStorage;
+  onNavigate: (to: string) => void;
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
-export function AuthProvider({ children, client, storage }: AuthProviderProps) {
-  const [auth] = useState(() => createAuthState({ client, storage, onNavigate: () => {} }));
+export function AuthProvider({ children, client, storage, onNavigate }: AuthProviderProps) {
+  const [auth] = useState(() => createAuthState({ client, storage, onNavigate }));
 
   return (
     <AuthContext.Provider value={auth}>

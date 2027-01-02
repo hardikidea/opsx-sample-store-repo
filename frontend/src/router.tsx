@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { type ApiClient } from "./api/client";
-import { type AuthState } from "./auth/auth-state";
+import { useAuth } from "./auth/auth-context";
 import { LoginPage } from "./pages/LoginPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RolesPage } from "./pages/RolesPage";
@@ -9,12 +9,11 @@ import { PermissionsPage } from "./pages/PermissionsPage";
 import { UserManagementPage } from "./pages/UserManagementPage";
 
 export function RequireAuth({
-  auth,
   children,
 }: {
-  auth: AuthState;
   children: ReactNode;
 }) {
+  const auth = useAuth();
   const location = useLocation();
   if (!auth.isAuthenticated()) {
     return <Navigate to="/login" state={{ from: location }} replace />;
@@ -22,13 +21,13 @@ export function RequireAuth({
   return <>{children}</>;
 }
 
-export function createRouter(client: ApiClient, auth: AuthState) {
+export function createRouter(client: ApiClient) {
   const routes = [
-    { path: "/login", element: <LoginPage auth={auth} /> },
+    { path: "/login", element: <LoginPage /> },
     {
       path: "/profile",
       element: (
-        <RequireAuth auth={auth}>
+        <RequireAuth>
           <ProfilePage client={client} />
         </RequireAuth>
       ),
@@ -36,7 +35,7 @@ export function createRouter(client: ApiClient, auth: AuthState) {
     {
       path: "/roles",
       element: (
-        <RequireAuth auth={auth}>
+        <RequireAuth>
           <RolesPage client={client} />
         </RequireAuth>
       ),
@@ -44,7 +43,7 @@ export function createRouter(client: ApiClient, auth: AuthState) {
     {
       path: "/permissions",
       element: (
-        <RequireAuth auth={auth}>
+        <RequireAuth>
           <PermissionsPage client={client} />
         </RequireAuth>
       ),
@@ -52,7 +51,7 @@ export function createRouter(client: ApiClient, auth: AuthState) {
     {
       path: "/users",
       element: (
-        <RequireAuth auth={auth}>
+        <RequireAuth>
           <UserManagementPage client={client} />
         </RequireAuth>
       ),

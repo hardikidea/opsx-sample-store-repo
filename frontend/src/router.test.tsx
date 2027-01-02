@@ -1,9 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { AuthState } from "./auth/auth-state";
-import { RequireAuth, createRouter } from "./router";
+import { type ReactNode } from "react";
+import { TokenStorage } from "./auth/storage";
+import { AuthProvider, useAuth } from "./auth/auth-context";
 import type { ApiClient } from "./api/client";
+import { RequireAuth, createRouter } from "./router";
 
 function fakeClient(): ApiClient {
   return {
@@ -14,33 +16,45 @@ function fakeClient(): ApiClient {
   } as unknown as ApiClient;
 }
 
-function fakeAuth(isAuthenticated: boolean): AuthState {
-  return {
-    isAuthenticated: () => isAuthenticated,
-    getToken: vi.fn(),
-    login: vi.fn(),
-    logout: vi.fn(),
-    onAuthStateChange: vi.fn(() => () => {}),
-  } as unknown as AuthState;
+function renderWithAuth(ui: React.ReactElement, isAuthenticated: boolean) {
+  const storage = TokenStorage.createNull();
+  if (!isAuthenticated) {
+    storage.clear();
+  } else {
+    storage.setAccessToken("access-1");
+  }
+  render(
+    <MemoryRouter initialEntries={["/roles"]}>
+      <AuthProvider client={fakeClient()} storage={storage} onNavigate={() => {}}>
+        {ui}
+      </AuthProvider>
+    </MemoryRouter>
+  );
 }
 
 describe("RequireAuth", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("redirects unauthenticated users to /login", async () => {
-    const auth = fakeAuth(false);
-    render(
-      <MemoryRouter initialEntries={["/roles"]}>
-        <Routes>
-          <Route path="/login" element={<div data-testid="login-page">Login</div>} />
-          <Route
-            path="/roles"
-            element={
-              <RequireAuth auth={auth}>
-                <div data-testid="roles-page">Roles</div>
-              </RequireAuth>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
+    renderWithAuth(
+      <Routes>
+        <Route path="/login" element={<div data-testid="login-page">Login</div>} />
+        <Route
+          path="/roles"
+          element={
+            <RequireAuth>
+              <div data-testid="roles-page">Roles</div>
+            </RequireAuth>
+          }
+        />
+      </Routes>,
+      false
     );
 
     await waitFor(() =>
@@ -50,21 +64,19 @@ describe("RequireAuth", () => {
   });
 
   it("renders protected content when authenticated", () => {
-    const auth = fakeAuth(true);
-    render(
-      <MemoryRouter initialEntries={["/roles"]}>
-        <Routes>
-          <Route path="/login" element={<div data-testid="login-page">Login</div>} />
-          <Route
-            path="/roles"
-            element={
-              <RequireAuth auth={auth}>
-                <div data-testid="roles-page">Roles</div>
-              </RequireAuth>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
+    renderWithAuth(
+      <Routes>
+        <Route path="/login" element={<div data-testid="login-page">Login</div>} />
+        <Route
+          path="/roles"
+          element={
+            <RequireAuth>
+              <div data-testid="roles-page">Roles</div>
+            </RequireAuth>
+          }
+        />
+      </Routes>,
+      true
     );
 
     expect(screen.getByTestId("roles-page")).toHaveTextContent("Roles");
@@ -75,22 +87,40 @@ describe("RequireAuth", () => {
 describe("createRouter", () => {
   it("returns routes for all pages with auth guard on protected routes", () => {
     const client = fakeClient();
-    const auth = fakeAuth(true);
 
-    const routes = createRouter(client, auth);
+    const routes = createRouter(client);
 
     const paths = routes.map((r) => r.path);
     expect(paths).toEqual(["/login", "/profile", "/roles", "/permissions", "/users"]);
 
-    // Login is public; all others are wrapped in RequireAuth
     const loginElement = routes.find((r) => r.path === "/login")?.element;
     expect(loginElement).toBeDefined();
 
     const protectedRoutes = routes.filter((r) => r.path !== "/login");
     protectedRoutes.forEach((route) => {
       expect(route.element).toBeDefined();
-      // Each protected route wraps its page in RequireAuth
       expect((route.element as React.ReactElement).type).toBe(RequireAuth);
     });
+  });
+
+  it("useAuth is available inside RequireAuth", () => {
+    let captured: ReturnType<typeof useAuth> | undefined;
+    const TestComp = () => {
+      captured = useAuth();
+      return null;
+    };
+    render(
+      <MemoryRouter initialEntries={["/roles"]}>
+        <AuthProvider client={fakeClient()} storage={TokenStorage.createNull()} onNavigate={() => {}}>
+          <RequireAuth>
+            <TestComp />
+          </RequireAuth>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+    expect(captured).toBeDefined();
+    expect(typeof captured.isAuthenticated).toBe("function");
+    expect(typeof captured.login).toBe("function");
+    expect(typeof captured.logout).toBe("function");
   });
 });

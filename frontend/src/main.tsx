@@ -4,7 +4,6 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { createRouter } from "./router";
 import { TokenStorage } from "./auth/storage";
 import { ApiClient } from "./api/client";
-import { createAuthState } from "./auth/auth-state";
 import { AuthProvider } from "./auth/auth-context";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { registerUnhandledRejectionHandler } from "./infrastructure/unhandled-rejection";
@@ -19,15 +18,7 @@ const client = ApiClient.create(BASE_URL, {
     window.location.href = "/login";
   },
 });
-const auth = createAuthState({
-  client,
-  storage,
-  onNavigate: (to) => {
-    window.location.href = to;
-  },
-});
-
-const router = createBrowserRouter(createRouter(client, auth));
+const router = createBrowserRouter(createRouter(client));
 
 // Global handler for unhandled promise rejections so the user is never left
 // on a broken UI with no path to recover.
@@ -36,7 +27,9 @@ registerUnhandledRejectionHandler();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <AuthProvider client={client} storage={storage}>
+      <AuthProvider client={client} storage={storage} onNavigate={(to) => {
+        window.location.href = to;
+      }}>
         <RouterProvider router={router} />
       </AuthProvider>
     </ErrorBoundary>

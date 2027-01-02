@@ -1,11 +1,8 @@
-import { AuthState } from "../auth/auth-state";
+import { useAuth } from "../auth/auth-context";
 import { useLoginScreen } from "./useLoginScreen";
 
-type Props = {
-  auth: AuthState;
-};
-
-export function LoginPage({ auth }: Props) {
+export function LoginPage() {
+  const auth = useAuth();
   const {
     email,
     password,
