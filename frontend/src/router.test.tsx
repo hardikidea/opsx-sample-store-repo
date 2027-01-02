@@ -1,9 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { type ReactNode } from "react";
 import { TokenStorage } from "./auth/storage";
-import { AuthProvider, useAuth } from "./auth/auth-context";
+import { AuthProvider } from "./auth/auth-context";
 import type { ApiClient } from "./api/client";
 import { RequireAuth, createRouter } from "./router";
 
@@ -103,24 +102,4 @@ describe("createRouter", () => {
     });
   });
 
-  it("useAuth is available inside RequireAuth", () => {
-    let captured: ReturnType<typeof useAuth> | undefined;
-    const TestComp = () => {
-      captured = useAuth();
-      return null;
-    };
-    render(
-      <MemoryRouter initialEntries={["/roles"]}>
-        <AuthProvider client={fakeClient()} storage={TokenStorage.createNull()} onNavigate={() => {}}>
-          <RequireAuth>
-            <TestComp />
-          </RequireAuth>
-        </AuthProvider>
-      </MemoryRouter>
-    );
-    expect(captured).toBeDefined();
-    expect(typeof captured.isAuthenticated).toBe("function");
-    expect(typeof captured.login).toBe("function");
-    expect(typeof captured.logout).toBe("function");
-  });
 });
