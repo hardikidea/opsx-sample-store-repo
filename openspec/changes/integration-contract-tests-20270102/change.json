@@ -17,8 +17,8 @@
   },
   "coaching": {
     "habit_hooks_clean": true,
-    "habit_hooks_review_clean": false,
-    "review_sub_agent": null
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review (CLEAN verdict; 3 low-severity observations, none blocking)"
   },
   "snooze": {
     "snooze_json": "{ }",
