@@ -11,7 +11,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? "github" : "list",
+  reporter: [
+    ["html", { open: "never" }],
+    ["json", { outputFile: "test-results/results.json" }],
+    process.env.CI ? ["github"] : ["list"],
+  ],
   use: {
     baseURL: E2E_ENV.BASE_URL,
     headless: E2E_ENV.HEADLESS,
