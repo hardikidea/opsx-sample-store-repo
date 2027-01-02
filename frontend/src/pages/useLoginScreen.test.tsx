@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { ApiError } from "../api/client";
+import { ApiError } from "../shared/lib/client";
 import { type AuthState } from "../auth/auth-state";
 import { useLoginScreen } from "./useLoginScreen";
 

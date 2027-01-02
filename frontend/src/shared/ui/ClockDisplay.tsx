@@ -1,4 +1,4 @@
-import { Clock } from "../infrastructure/clock";
+import { Clock } from "../utils/clock";
 
 type Props = {
   clock: Clock;

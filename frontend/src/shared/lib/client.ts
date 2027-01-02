@@ -1,4 +1,4 @@
-import { TokenStorage } from "../auth/storage";
+import { TokenStorage } from "../../auth/storage";
 
 export interface CreateClientOptions {
   storage: TokenStorage;

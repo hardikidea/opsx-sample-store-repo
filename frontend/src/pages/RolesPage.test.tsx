@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { RolesPage } from "./RolesPage";
-import { ApiClient } from "../api/client";
+import { ApiClient } from "../shared/lib/client";
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {

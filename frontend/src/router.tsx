@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { type ApiClient } from "./api/client";
+import { type ApiClient } from "./shared/lib/client";
 import { useAuth } from "./auth/auth-context";
 import { LoginPage } from "./pages/LoginPage";
 import { ProfilePage } from "./pages/ProfilePage";

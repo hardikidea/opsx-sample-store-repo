@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { TokenStorage } from "./storage";
-import { type ApiClient } from "../api/client";
+import { type ApiClient } from "../shared/lib/client";
 import { createAuthState, type AuthState } from "./auth-state";
 
 interface AuthProviderProps {

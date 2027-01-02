@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { ClockDisplay } from "../components/ClockDisplay";
-import { Clock } from "../infrastructure/clock";
+import { ClockDisplay } from "./ClockDisplay";
+import { Clock } from "../utils/clock";
 
 describe("ClockDisplay", () => {
   it("renders deterministic time from a Nullable clock", () => {

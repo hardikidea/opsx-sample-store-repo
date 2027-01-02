@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
-import { type ApiClient, formatApiError } from "../api/client";
+import { type ApiClient, formatApiError } from "../shared/lib/client";
 import { z } from "zod";
-import { useForm } from "../lib/form/useForm";
-import { permissionsSchema } from "../lib/form/schemas/permissions.schema";
+import { useForm } from "../shared/hooks/useForm";
+import { permissionsSchema } from "../shared/lib/schemas/permissions.schema";
 
 type Permission = {
   id: string;

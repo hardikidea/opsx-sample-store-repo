@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { TokenStorage } from "./auth/storage";
 import { AuthProvider, useAuth } from "./auth/auth-context";
-import { ApiClient } from "./api/client";
+import { ApiClient } from "./shared/lib/client";
 import { RequireAuth, createRouter } from "./router";
 
 function fakeClient(): ApiClient {

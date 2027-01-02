@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { TokenStorage } from "./storage";
-import { ApiClient } from "../api/client";
+import { ApiClient } from "../shared/lib/client";
 import { AuthProvider, useAuth } from "./auth-context";
 
 function json(status: number, body: unknown): Response {

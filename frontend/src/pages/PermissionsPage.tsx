@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ApiClient } from "../api/client";
+import { ApiClient } from "../shared/lib/client";
 import { usePermissionsScreen } from "./usePermissionsScreen";
 
 type Props = {

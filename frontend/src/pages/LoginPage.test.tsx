@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { LoginPage } from "./LoginPage";
 import { TokenStorage } from "../auth/storage";
 import { AuthProvider } from "../auth/auth-context";
-import { ApiClient } from "../api/client";
+import { ApiClient } from "../shared/lib/client";
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {

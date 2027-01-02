@@ -3,11 +3,11 @@ import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { createRouter } from "./router";
 import { TokenStorage } from "./auth/storage";
-import { ApiClient } from "./api/client";
+import { ApiClient } from "./shared/lib/client";
 import { AuthProvider } from "./auth/auth-context";
-import { ErrorBoundary } from "./components/ErrorBoundary";
+import { ErrorBoundary } from "./shared/ui";
 import { registerUnhandledRejectionHandler } from "./infrastructure/unhandled-rejection";
-import "./index.css";
+import "./assets/index.css";
 
 const BASE_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:3000";
 

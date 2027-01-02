@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { type ApiClient } from "../api/client";
+import { type ApiClient } from "../shared/lib/client";
 import { TokenStorage } from "./storage";
 import { createAuthState, type AuthState } from "./auth-state";
 
