@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { RedisClient } from "../infrastructure/redis.js";
+import { Logger } from "../infrastructure/logger.js";
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -57,12 +58,17 @@ export class RateLimiter {
   }
 }
 
-export function rateLimit(redisClient: RedisClient, options?: RateLimitOptions) {
+export function rateLimit(
+  redisClient: RedisClient,
+  options?: RateLimitOptions,
+  logger?: Logger
+) {
   const limiter = new RateLimiter(
     redisClient,
     options?.limit ?? DEFAULT_LIMIT,
     options?.windowMs ?? DEFAULT_WINDOW_MS,
   );
+  const log = logger ?? Logger.create();
 
   return async (_req: Request, res: Response, next: NextFunction) => {
     if (_req.path === "/" || _req.path === "/health") {
@@ -76,7 +82,7 @@ export function rateLimit(redisClient: RedisClient, options?: RateLimitOptions) 
       result = await limiter.check(ip);
     } catch (error) {
       // fail open: never let Redis take down the service
-      console.error("rate limiter redis error:", error);
+      log.error("rate limiter redis error:", error);
       return next();
     }
 

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { rateLimit } from "../middleware/rate-limit.js";
 import { RedisClient } from "../infrastructure/redis.js";
 import type { RedisLike } from "../infrastructure/redis.js";
+import { Logger } from "../infrastructure/logger.js";
 
 function fakeRes() {
   let statusCode = 200;
@@ -148,6 +149,33 @@ describe("rate limit middleware", () => {
     await mw(req, res, next);
     expect(next.called).toBe(true);
     expect(res.statusCode).toBe(200);
+  });
+
+  it("logs redis error via logger.error instead of console.error on fail open", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const blowing: RedisLike = {
+        zadd: async () => 1,
+        zremrangebyscore: async () => 0,
+        zcard: async () => 0,
+        expire: async () => 1,
+        eval: async () => {
+          throw new Error("redis down");
+        },
+      };
+      const redis = RedisClient.create(blowing);
+      const logger = Logger.createNull();
+      const mw = rateLimit(redis, { limit: 1, windowMs: 60000 }, logger);
+      const req = fakeReq("/api");
+      const res = fakeRes();
+      const next = fakeNext();
+      await mw(req, res, next);
+      expect(next.called).toBe(true);
+      expect(res.statusCode).toBe(200);
+      expect(errorSpy).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it("uses x-forwarded-for first entry when present", async () => {
