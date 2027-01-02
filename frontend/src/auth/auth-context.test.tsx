@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, render, act } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { TokenStorage } from "./storage";
 import { type ApiClient } from "../api/client";
@@ -78,5 +78,15 @@ describe("AuthProvider / useAuth", () => {
     expect(storage.getRefreshToken()).toBeNull();
     expect(result.current.isAuthenticated()).toBe(false);
     expect(result.current.getToken()).toBeNull();
+  });
+
+  it("throws when useAuth is used outside an AuthProvider", () => {
+    const TestComp = () => {
+      useAuth();
+      return null;
+    };
+    expect(() => render(<TestComp />)).toThrow(
+      "useAuth must be used within an AuthProvider"
+    );
   });
 });

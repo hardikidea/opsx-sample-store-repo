@@ -1,30 +1,19 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { TokenStorage } from "./auth/storage";
-import { AuthProvider } from "./auth/auth-context";
-import type { ApiClient } from "./api/client";
+import { AuthProvider, useAuth } from "./auth/auth-context";
+import { ApiClient } from "./api/client";
 import { RequireAuth, createRouter } from "./router";
-
-function fakeClient(): ApiClient {
-  return {
-    get: vi.fn(),
-    post: vi.fn(),
-    patch: vi.fn(),
-    delete: vi.fn(),
-  } as unknown as ApiClient;
-}
 
 function renderWithAuth(ui: React.ReactElement, isAuthenticated: boolean) {
   const storage = TokenStorage.createNull();
-  if (!isAuthenticated) {
-    storage.clear();
-  } else {
+  if (isAuthenticated) {
     storage.setAccessToken("access-1");
   }
   render(
     <MemoryRouter initialEntries={["/roles"]}>
-      <AuthProvider client={fakeClient()} storage={storage} onNavigate={() => {}}>
+      <AuthProvider client={ApiClient.createNull()} storage={storage} onNavigate={() => {}}>
         {ui}
       </AuthProvider>
     </MemoryRouter>
@@ -32,13 +21,6 @@ function renderWithAuth(ui: React.ReactElement, isAuthenticated: boolean) {
 }
 
 describe("RequireAuth", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
 
   it("redirects unauthenticated users to /login", async () => {
     renderWithAuth(
@@ -85,9 +67,7 @@ describe("RequireAuth", () => {
 
 describe("createRouter", () => {
   it("returns routes for all pages with auth guard on protected routes", () => {
-    const client = fakeClient();
-
-    const routes = createRouter(client);
+    const routes = createRouter(ApiClient.createNull());
 
     const paths = routes.map((r) => r.path);
     expect(paths).toEqual(["/login", "/profile", "/roles", "/permissions", "/users"]);
@@ -102,4 +82,28 @@ describe("createRouter", () => {
     });
   });
 
+  it("useAuth is available inside RequireAuth", () => {
+    let captured: ReturnType<typeof useAuth> | undefined;
+    const TestComp = () => {
+      captured = useAuth();
+      return null;
+    };
+    const storage = TokenStorage.createNull();
+    storage.setAccessToken("access-1");
+
+    render(
+      <MemoryRouter initialEntries={["/roles"]}>
+        <AuthProvider client={ApiClient.createNull()} storage={storage} onNavigate={() => {}}>
+          <RequireAuth>
+            <TestComp />
+          </RequireAuth>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(captured).toBeDefined();
+    expect(typeof captured!.isAuthenticated).toBe("function");
+    expect(typeof captured!.login).toBe("function");
+    expect(typeof captured!.logout).toBe("function");
+  });
 });
