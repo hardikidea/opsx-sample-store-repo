@@ -62,15 +62,6 @@ export class AuthController {
 
     try {
       const user = await this.userService.createUser(email, password);
-      this._auditEvent(
-        "auth.register",
-        "register",
-        "auth",
-        "success",
-        user.id,
-        email,
-        { userId: user.id }
-      );
       const accessToken = this.tokenService.issueAccessToken({
         sub: user.id,
         roles: [user.role],
@@ -83,6 +74,16 @@ export class AuthController {
         tokenHash,
         user.id,
         new Date(Date.now() + REFRESH_TOKEN_TTL_MS)
+      );
+
+      this._auditEvent(
+        "auth.register",
+        "register",
+        "auth",
+        "success",
+        user.id,
+        email,
+        { userId: user.id }
       );
 
       res.status(201).json({
@@ -153,6 +154,15 @@ export class AuthController {
       }
       const verified = await this.mfaService.verifyMfaCode(user.id, mfaCode);
       if (!verified.success) {
+        this._auditEvent(
+          "auth.login",
+          "login",
+          "auth",
+          "failure",
+          user.id,
+          email,
+          { reason: "invalid mfa code", mfaVerified: false }
+        );
         res.status(401).json({ error: "invalid or expired MFA code" });
         return;
       }

@@ -161,6 +161,7 @@ describe("AuthController audit events", () => {
   let controller: AuthController;
   let userService: UserService;
   let tokenService: TokenService;
+  let mfaRepo: InMemoryMfaRepository;
   let passwordResetRepo: InMemoryPasswordResetRepository;
 
   function emittedEvent(event: string): AuditEvent | undefined {
@@ -171,7 +172,7 @@ describe("AuthController audit events", () => {
     events = [];
     emitter = AuditEmitter.createNull({ events });
     const userRepo = new InMemoryUserRepository();
-    const mfaRepo = new InMemoryMfaRepository();
+    mfaRepo = new InMemoryMfaRepository();
     const refreshTokenRepo = new InMemoryRefreshTokenRepository();
     passwordResetRepo = new InMemoryPasswordResetRepository();
     userService = new UserService(userRepo);
@@ -287,5 +288,49 @@ describe("AuthController audit events", () => {
     const emitted = emittedEvent("auth.password-reset-confirm");
     expect(emitted).toBeDefined();
     expect(emitted!.outcome).toBe("failure");
+  });
+
+  it("login invalid MFA code emits auth.login with failure outcome", async () => {
+    await userService.createUser("alice@example.com", "password123");
+    const user = await userService.findUserByEmail("alice@example.com");
+    expect(user).toBeDefined();
+    await mfaRepo.create(user!.id, "secret", ["code1"]);
+    const req: any = {
+      body: { email: "alice@example.com", password: "password123", mfaCode: "000000" },
+    };
+    const res = jsonRes();
+    await controller.login(req, res);
+    expect(res.statusCode).toBe(401);
+    const emitted = emittedEvent("auth.login");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("failure");
+    expect(emitted!.actorId).toBe(user!.id);
+    expect(emitted!.actorEmail).toBe("alice@example.com");
+    expect(emitted!.metadata).toMatchObject({
+      reason: "invalid mfa code",
+      mfaVerified: false,
+    });
+  });
+
+  it("emit does not throw and records nothing when JSON.stringify fails", () => {
+    const circular: Record<string, unknown> = { self: undefined as unknown as Record<string, unknown> };
+    circular.self = circular;
+    const bigint = { value: BigInt(123) };
+    const events: AuditEvent[] = [];
+    const emitter = AuditEmitter.createNull({ events });
+    const base: AuditEvent = {
+      event: "auth.login",
+      actorId: "user-1",
+      actorEmail: "alice@example.com",
+      action: "login",
+      resource: "auth",
+      resourceId: "user-1",
+      outcome: "success",
+      metadata: {},
+      timestamp: new Date().toISOString(),
+    };
+    expect(() => emitter.emit({ ...base, metadata: circular })).not.toThrow();
+    expect(() => emitter.emit({ ...base, event: "auth.logout", metadata: bigint })).not.toThrow();
+    expect(events).toHaveLength(0);
   });
 });
