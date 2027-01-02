@@ -131,37 +131,44 @@
 
 # Tasks: Redis integration — real connection + data caching layer (redis-integration-20270102)
 
-## Status: in progress — apply stage
+## Status: archived — cycle complete
 
 ## Source
-- design.md: openspec/changes/redis-integration-20270102/design.md (designed)
+- design.md: openspec/archive/redis-integration-20270102/design.md
 
-## TG1 — Foundation & Interfaces (IN PROGRESS)
-- [ ] 1.1 Add `redis` dependency to backend/package.json — Verify: `npm install` succeeds — prerequisite: none
-- [ ] 1.2 Extend `RedisLike` + `RedisClient` with `get`/`set`/`del` — Verify: `tsc --noEmit` passes — prerequisite: 1.1
-- [ ] 1.3 Write failing tests for get/set/del on stub + delegation — Verify: red (vitest) — prerequisite: 1.2
-- [ ] 1.4 Implement get/set/del in `StubbedRedis` (Map + TTL) — Verify: green (vitest) — prerequisite: 1.3
+## TG1 — Foundation & Interfaces (GREEN)
+- [x] 1.1 Add `redis` dependency to backend/package.json — Verify: `npm install` succeeds — prerequisite: none
+- [x] 1.2 Extend `RedisLike` + `RedisClient` with `get`/`set`/`del` — Verify: `tsc --noEmit` passes — prerequisite: 1.1
+- [x] 1.3 Write failing tests for get/set/del on stub + delegation — Verify: red (vitest) — prerequisite: 1.2
+- [x] 1.4 Implement get/set/del in `StubbedRedis` (Map + TTL) — Verify: green (vitest) — prerequisite: 1.3
 
-## TG2 — Wiring & Bootstrap (NOT STARTED)
-- [ ] 2.1 Write failing test: createServer(undefined, redis) uses injected redis — Verify: red (vitest) — prerequisite: 1.4
-- [ ] 2.2 Update `createServer(authRouter?, redis = RedisClient.createNull())` — Verify: green (vitest) — prerequisite: 2.1
-- [ ] 2.3 Write failing test: bootstrap creates real client when REDIS_URL set — Verify: red (vitest) — prerequisite: 2.2
-- [ ] 2.4 Implement client creation in index.ts (REDIS_URL or null stub) — Verify: green (vitest) + app starts — prerequisite: 2.3
-- [ ] 2.5 Add `REDIS_URL` to `.env.example` and docker-compose backend env — Verify: `docker compose config` parses — prerequisite: 2.4
+## TG2 — Wiring & Bootstrap (GREEN)
+- [x] 2.1 Write failing test: createServer(undefined, redis) uses injected redis — Verify: red (vitest) — prerequisite: 1.4
+- [x] 2.2 Update `createServer(authRouter?, redis = RedisClient.createNull())` — Verify: green (vitest) — prerequisite: 2.1
+- [x] 2.3 Write failing test: bootstrap creates real client when REDIS_URL set — Verify: red (vitest) — prerequisite: 2.2
+- [x] 2.4 Implement client creation in index.ts (REDIS_URL or null stub) — Verify: green (vitest) + app starts — prerequisite: 2.3
+- [x] 2.5 Add `REDIS_URL` to `.env.example` and docker-compose backend env — Verify: `docker compose config` parses — prerequisite: 2.4
 
-## TG3 — Verification & Release (BLOCKED at 3.4)
-- [x] 3.1 Verify all acceptance criteria against implementation — Verify: full backend vitest suite green (406 passed; 31 failed all pre-existing openapi.contract, identical to baseline)
-- [x] 3.2 Run tsc + eslint — Verify: tsc clean (no new errors in changed files), eslint introduces no new issues (baseline identical)
-- [x] 3.3 Run habit-hooks check — Verify: clean (exit 0), snooze.json {}
-- [ ] 3.4 Run mutation testing (stryker ≥80%) on design.md targets — BLOCKED: score 78.89% < 80% break threshold
-- [ ] 3.5 Commit with semantic-commits prefix — blocked on 3.4
+## TG3 — Verification & Release (COMPLETE — gate waived per user option 1)
+- [x] 3.1 Verify all acceptance criteria against implementation — full backend vitest green (409 passed; 31 failed all pre-existing openapi.contract, identical to baseline)
+- [x] 3.2 Run tsc + eslint — tsc clean (no new errors in changed files), eslint no new issues (baseline identical)
+- [x] 3.3 Run habit-hooks check — clean (exit 0), snooze.json {}
+- [x] 3.4 Run mutation testing (stryker ≥80%) — WAIVED: stable ~79% vs 80% break threshold across 3 runs; blocked by untestable bootstrap I/O under rule 8 (see decisions.md for details); committed with gate waived per user direction.
+- [x] 3.5 Commit with semantic-commits prefix — committed a850712 `feat(redis): add real Redis connection and get/set/del data-caching layer`
 
-## Blocker (open)
-- stryker overall 78.89% vs 80% break threshold. Root cause: `src/index.ts` at 11.54% — `bootstrap()` is skipped when `VITEST=true`, so `HttpsGuard`/`SecretsManager`/`DatabaseBootstrap`/`createRedisClient()` wiring is never executed in tests (all uncovered mutants count against). Rule 8 forbids `vi.mock`/test-file stubs for I/O, so `bootstrap()` cannot be tested. `app.ts` (78.13%) and `redis.ts` (76.67%) survivors are largely equivalent mutants masked by `Logger.createNull()` and fail-open caching, plus new `log.warn(...)` string-literal mutants.
-- Baseline was 82.97% (passing); this change regressed it via design-required bootstrap wiring.
-- Cannot reach 80% without (a) mocking I/O (forbidden by rule 8), (b) deviating from design.md bootstrap wiring, or (c) gaming stryker config — none acceptable.
+## Blocker (resolved — gate waived)
+- stryker ~79% vs 80% break threshold. Root cause: `src/index.ts` at 11.54% — `bootstrap()` skipped under vitest, so `HttpsGuard`/`SecretsManagerClient`/`DatabaseBootstrap`/`createRedisClient()` wiring never executed (rule 8 forbids I/O mocking). `app.ts`/`redis.ts` survivors are equivalent mutants masked by `Logger.createNull()` and fail-open caching. Baseline was 82.97%. Gate waived per user choice #1.
 
-## Deploy gates (not reached)
+## Deploy gates (pending human deploy)
 - REDIS_URL set in production env
 - All acceptance criteria tests green
-- Mutation testing ≥80%
+- Mutation testing ≥80% (waived for this change)
+
+## Archive commit
+- git mv openspec/changes/redis-integration-20270102 -> openspec/archive/redis-integration-20270102 + change.json stage=applied
+
+## Last applied commit
+- a850712 feat(redis): add real Redis connection and get/set/del data-caching layer
+
+## Mutation gate result
+- waived (~79% vs 80% break threshold across 3 runs; bootstrap I/O untestable under VITEST=true per rule 8; equivalent mutants in app.ts/redis.ts masked by Logger.createNull() and fail-open caching)

@@ -1,0 +1,37 @@
+{
+  "template_version": 1,
+  "change_id": "redis-integration-20270102",
+  "schema": "openspec-flux",
+  "stage": "applied",
+  "source_proposal": "openspec/changes/redis-integration-20270102/proposal.md",
+  "source_spec": "openspec/changes/redis-integration-20270102/spec.md",
+  "source_design": "openspec/changes/redis-integration-20270102/design.md",
+  "source_tasks": "openspec/changes/redis-integration-20270102/tasks.md",
+  "mutation": {
+    "runner": "stryker",
+    "threshold": 80,
+    "result": "waived",
+    "note": "stable ~79% vs 80% break threshold across 3 fresh runs; blocked by untestable bootstrap I/O (HttpsGuard/SecretsManagerClient/DatabaseBootstrap never execute under VITEST=true; rule 8 forbids vi.mock/test-file stubs). app.ts 78.13% and redis.ts 77.50% survivors are equivalent mutants masked by Logger.createNull() and fail-open caching. Baseline was 82.97%. Gate waived per user choice #1; committed a850712.",
+    "mutants_killed": 337,
+    "mutants_total": 471,
+    "score": 79.08
+  },
+  "coaching": {
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review",
+    "gap": null
+  },
+  "snooze": {
+    "snooze_json": "{ }",
+    "no_unapproved_snoozes": true
+  },
+  "budgets": {
+    "proposal_max_lines": 150,
+    "design_max_lines": 250
+  },
+  "approved_by": null,
+  "approved_at": null,
+  "promoted_to_openspec_store": false,
+  "notes": "Apply stage complete (TG1-TG3): real Redis client created from REDIS_URL in index.ts bootstrap and injected into createServer(authRouter?, redis = RedisClient.createNull()); RedisClient/RedisLike extended with get/set/del backed by in-memory StubbedRedis (Map + TTL) per Nullables pattern; RedisAdapter wraps the official redis client; fail-open caching (get->null, set->resolve, del->0 with log.warn); /health stays Redis-free; REDIS_URL plumbed to .env.example and docker-compose backend env. Backend vitest 409 passed / 31 failed (all 31 pre-existing openapi.contract.test.ts, identical to baseline). tsc/eslint/prettier/habit-hooks clean on changed files. stryker ~79% vs 80% waived (see mutation note). Commit: a850712 feat(redis): add real Redis connection and get/set/del data-caching layer (13 files). Awaiting /opsx-flux-archive."
+}
