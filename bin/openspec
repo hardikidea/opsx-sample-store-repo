@@ -44,12 +44,16 @@ detect_plane() {
 STORE_ID=""
 JSON=0
 NO_INTERACTIVE=0
+CHANGE_ID_FLAG=""
+STORE_REF_FLAG=""
 ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --store) STORE_ID="${2:-}"; shift 2 ;;
     --json)  JSON=1; shift ;;
     --no-interactive) NO_INTERACTIVE=1; shift ;;
+    --change-id) CHANGE_ID_FLAG="${2:-}"; shift 2 ;;
+    --store-ref) STORE_REF_FLAG="${2:-}"; shift 2 ;;
     --) shift; ARGS+=("$@"); break ;;
     *) ARGS+=("$1"); shift ;;
   esac
@@ -63,11 +67,16 @@ usage() {
   echo "$VERSION"
   echo ""
   echo "usage: openspec [--store <id>] [--json] [--no-interactive]"
+  echo "                [--change-id <id>] [--store-ref <sha>]"
   echo "                [--version|init|new change|validate|archive|status|show|"
   echo "                instructions|doctor|context|store|lifecycle actions|"
   echo "                list|view|templates|preset|config|workset|schemas|schema|"
   echo "                opsx-flux-explore|opsx-flux-propose|opsx-flux-apply|opsx-flux-archive|"
   echo "                install|feedback|completion|update|--help]"
+  echo ""
+  echo "Global flags:"
+  echo "  --change-id <id>    Change-id for opsx-flux-* commands (alternative to positional arg)"
+  echo "  --store-ref <sha>   Pinned store ref SHA (for drift-check/sync operations)"
 }
 
 case "$cmd" in
@@ -700,7 +709,7 @@ PY
   opsx-flux-explore)
     # /opsx-flux-explore — explore and clarify requirements (one question at a time)
     PLANE="$(detect_plane)"
-    CHANGE_ID="${1:-}"
+    CHANGE_ID="${CHANGE_ID_FLAG:-${1:-}}"
     echo "=== /opsx-flux-explore — Explore ($PLANE plane) ==="
     echo ""
     echo "Rule (core.md §1): Ask ONE question at a time. Do not batch questions."
@@ -728,9 +737,9 @@ PY
 
   opsx-flux-propose)
     # /opsx-flux-propose — create change directory + proposal.md (propose stage)
-    CHANGE_ID="${1:-}"
+    CHANGE_ID="${CHANGE_ID_FLAG:-${1:-}}"
     if [[ -z "$CHANGE_ID" ]]; then
-      echo "error: usage: openspec opsx-flux-propose <change-id>" >&2
+      echo "error: usage: openspec opsx-flux-propose <change-id> [--change-id <change-id>]" >&2
       exit 2
     fi
 
@@ -848,9 +857,9 @@ EOF
 
   opsx-flux-apply)
     # /opsx-flux-apply — implement change with TDD, green commits, deploy gates
-    CHANGE_ID="${1:-}"
+    CHANGE_ID="${CHANGE_ID_FLAG:-${1:-}}"
     if [[ -z "$CHANGE_ID" ]]; then
-      echo "error: usage: openspec opsx-flux-apply <change-id>" >&2
+      echo "error: usage: openspec opsx-flux-apply <change-id> [--change-id <change-id>]" >&2
       exit 2
     fi
 
@@ -939,9 +948,9 @@ EOF
 
   opsx-flux-archive)
     # /opsx-flux-archive — archive completed change
-    CHANGE_ID="${1:-}"
+    CHANGE_ID="${CHANGE_ID_FLAG:-${1:-}}"
     if [[ -z "$CHANGE_ID" ]]; then
-      echo "error: usage: openspec opsx-flux-archive <change-id>" >&2
+      echo "error: usage: openspec opsx-flux-archive <change-id> [--change-id <change-id>]" >&2
       exit 2
     fi
 
