@@ -31,10 +31,10 @@ Acceptance criteria (one automated test per criterion):
 - [ ] 1.5 Deploy gate: human integrates and deploys TG1 to dev. Do not start TG2. — awaiting human deploy
 
 ## TG2 — Frontend ApiError.code + formatApiError (TDD red first)
-- [ ] 2.1 Write failing test: ApiError carries code parsed from response body; formatApiError prefers code, returns details for 400 — Verify: red, vitest `client.test.ts` — prerequisite: 1.4
-- [ ] 2.2 Implement ApiError.code + formatApiError code-preference + details — Verify: green, vitest `client.test.ts` — prerequisite: 2.1
-- [ ] 2.3 Wire `useLoginScreen`/`useRolesScreen` to render per-field details where opted in — Verify: green, vitest/react test — prerequisite: 2.2
-- [ ] 2.4 Deploy gate: human integrates and deploys TG2 to dev. Do not start TG3.
+- [x] 2.1 Write failing test: ApiError carries code parsed from response body; formatApiError prefers code, returns details for 400 — Verify: red, vitest `client.test.ts` — prerequisite: 1.4 — commit d1bc974
+- [x] 2.2 Implement ApiError.code + formatApiError code-preference + details — Verify: green, vitest `client.test.ts` — prerequisite: 2.1 — commit d1bc974
+- [x] 2.3 Wire `useLoginScreen`/`useRolesScreen` to render per-field details where opted in — Verify: green, vitest/react test — prerequisite: 2.2 — commit f760bed
+- [ ] 2.4 Deploy gate: human integrates and deploys TG2 to dev. Do not start TG3. — awaiting human deploy
 
 ## TG3 — Frontend error boundary + unhandledRejection (TDD red first)
 - [ ] 3.1 Write failing test: top-level error boundary catches render errors and shows reload fallback — Verify: red, vitest/react test — prerequisite: 2.3

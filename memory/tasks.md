@@ -23,9 +23,9 @@
 - [ ] 1.5 Deploy gate: human integrates and deploys TG1 to dev. Do not start TG2. — awaiting human deploy
 
 ## TG2 — Frontend ApiError.code + formatApiError (pending)
-- [ ] 2.1 Write failing test: ApiError carries code; formatApiError prefers code, returns details for 400 — in progress
-- [ ] 2.2 Implement ApiError.code + formatApiError code-preference + details — pending
-- [ ] 2.3 Wire useLoginScreen/useRolesScreen to render per-field details — pending
+- [x] 2.1 Write failing test: ApiError carries code; formatApiError prefers code, returns details for 400 — commit d1bc974
+- [x] 2.2 Implement ApiError.code + formatApiError code-preference + details — commit d1bc974
+- [x] 2.3 Wire useLoginScreen/useRolesScreen to render per-field details — commit f760bed
 - [ ] 2.4 Deploy gate: human integrates and deploys TG2 to dev. Do not start TG3. — awaiting human deploy
 
 ## TG3 — Frontend error boundary + unhandledRejection (pending)
