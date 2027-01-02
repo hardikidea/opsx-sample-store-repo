@@ -172,3 +172,63 @@
 
 ## Mutation gate result
 - waived (~79% vs 80% break threshold across 3 runs; bootstrap I/O untestable under VITEST=true per rule 8; equivalent mutants in app.ts/redis.ts masked by Logger.createNull() and fail-open caching)
+
+---
+# Tasks: Database backup/restore — MySQL + Redis backup strategy (database-backup-restore-20270102)
+
+## Status: proposed — pre-apply commit landed (9a61118, not a green commit)
+
+## Source
+- proposal.md: openspec/changes/database-backup-restore-20270102/proposal.md
+- spec.md: openspec/changes/database-backup-restore-20270102/spec.md (approved)
+- design.md: openspec/changes/database-backup-restore-20270102/design.md (approved)
+- tasks.md: openspec/changes/database-backup-restore-20270102/tasks.md
+- change.json: openspec/changes/database-backup-restore-20270102/change.json
+
+## Scope
+- backup/restore over MySQL (mysqlpump) + Redis (BGSAVE + RDB copy)
+- local disk destination, GFS retention, encryption at rest (Secrets Manager)
+- cron + on-demand CLI triggers, temp-DB restore verification
+- RPO = last dump (no binlog PITR); fail-open; async optional HTTP endpoint
+
+## Budgets
+- proposal.md: 51 lines (max 150) — pass
+- design.md: 121 lines (max 250) — pass
+
+## TG1 — Foundation & Interfaces (PLANNED)
+- [ ] 1.1 Add BACKUP_* env to .env.example + docker-compose — Verify: docker compose config parses
+- [ ] 1.2 Define BackupRunner interface + BackupResult/RestoreResult — Verify: tsc --noEmit
+- [ ] 1.3 Write failing tests for backup-runner interface — Verify: red (vitest)
+- [ ] 1.4 Implement StubbedMysqlExecutor + StubbedRedisExecutor — Verify: green (vitest)
+
+## TG2 — Backup Implementation (PLANNED)
+- [ ] 2.1 Write failing test: mysqlpump dump to local disk — Verify: red (vitest)
+- [ ] 2.2 Implement MySQL backup via mysqlpump shell out, fail-open — Verify: green (vitest)
+- [ ] 2.3 Write failing test: BGSAVE + copy dump.rdb — Verify: red (vitest)
+- [ ] 2.4 Implement Redis backup via BGSAVE + RDB copy, fail-open — Verify: green (vitest)
+
+## TG3 — Restore + Verification (PLANNED)
+- [ ] 3.1 Write failing test: restore MySQL dump to temp DB — Verify: red (vitest)
+- [ ] 3.2 Implement MySQL restore to temp DB + state verification — Verify: green (vitest)
+- [ ] 3.3 Write failing test: restore Redis RDB to temp Redis — Verify: red (vitest)
+- [ ] 3.4 Implement Redis restore to temp Redis + state verification — Verify: green (vitest)
+- [ ] 3.5 Add docker-compose test profile for temp MySQL + Redis — Verify: docker compose config --profiles backup-test
+
+## TG4 — Encryption + Retention + Scheduling (PLANNED)
+- [ ] 4.1 Write failing test: encrypt/decrypt roundtrip via Secrets Manager key — Verify: red (vitest)
+- [ ] 4.2 Implement EncryptionManager create()/createNull() — Verify: green (vitest)
+- [ ] 4.3 Write failing test: GFS retention keeps latest of each tier — Verify: red (vitest)
+- [ ] 4.4 Implement RetentionManager (GFS daily/weekly/monthly) — Verify: green (vitest)
+- [ ] 4.5 Write failing test: cron + on-demand triggers run db:backup with timeout — Verify: red (vitest)
+- [ ] 4.6 Implement BackupScheduler + db:backup/db:restore CLI — Verify: green (vitest) + CLI runs
+
+## TG5 — Verification & Release (PLANNED)
+- [ ] 5.1 Verify all acceptance criteria — Verify: full backend vitest green
+- [ ] 5.2 Run tsc + eslint — Verify: clean
+- [ ] 5.3 Run habit-hooks check — Verify: clean
+- [ ] 5.4 Run mutation testing (stryker ≥80%) on design.md targets — Verify: threshold met
+- [ ] 5.5 Commit with semantic-commits prefix feat(backup): — Verify: git log shows feat(backup):
+- [ ] 5.6 Deploy gate: human integrates and deploys to dev — AWAITING HUMAN DEPLOY
+
+## Mutation gate result
+- red (pending implementation); stryker threshold 80% on design.md targets
