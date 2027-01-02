@@ -1,4 +1,5 @@
 import { createServer } from "./app.js";
+import { DatabaseBootstrap } from "./db/database-bootstrap.js";
 import { HttpsGuard } from "./https-guard.js";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { SecretProvider } from "./secrets/secret-provider.js";
@@ -13,6 +14,8 @@ const provider = new SecretProvider(client);
 const loader = new StartupLoader(provider);
 
 await loader.loadSecrets();
+
+await DatabaseBootstrap.create().bootstrap();
 
 const server = createServer();
 
