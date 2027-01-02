@@ -1,0 +1,55 @@
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { Logger } from "../infrastructure/logger.js";
+import * as fs from "fs";
+import * as path from "path";
+
+const LOG_DIR = path.join(process.cwd(), "logs");
+
+describe("Logger", () => {
+  beforeEach(() => {
+    // clean log dir before each test
+    if (fs.existsSync(LOG_DIR)) {
+      for (const file of fs.readdirSync(LOG_DIR)) {
+        fs.rmSync(path.join(LOG_DIR, file), { recursive: true, force: true });
+      }
+    }
+  });
+
+  afterEach(() => {
+    if (fs.existsSync(LOG_DIR)) {
+      for (const file of fs.readdirSync(LOG_DIR)) {
+        fs.rmSync(path.join(LOG_DIR, file), { recursive: true, force: true });
+      }
+    }
+  });
+
+  describe("create()", () => {
+    it("returns a logger with error, warn, info methods", () => {
+      const logger = Logger.create();
+      expect(typeof logger.error).toBe("function");
+      expect(typeof logger.warn).toBe("function");
+      expect(typeof logger.info).toBe("function");
+    });
+
+    it("writes error to rotating file without throwing", () => {
+      const logger = Logger.create();
+      expect(() => logger.error("test error message", { code: 500 })).not.toThrow();
+      const files = fs.readdirSync(LOG_DIR);
+      expect(files.length).toBeGreaterThan(0);
+    });
+
+    it("writes info to rotating file without throwing", () => {
+      const logger = Logger.create();
+      expect(() => logger.info("backend listening")).not.toThrow();
+      const files = fs.readdirSync(LOG_DIR);
+      expect(files.length).toBeGreaterThan(0);
+    });
+
+    it("writes warn to rotating file without throwing", () => {
+      const logger = Logger.create();
+      expect(() => logger.warn("test warning")).not.toThrow();
+      const files = fs.readdirSync(LOG_DIR);
+      expect(files.length).toBeGreaterThan(0);
+    });
+  });
+});
