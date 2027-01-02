@@ -1,9 +1,9 @@
 # Tasks: frontend feature-sliced directory structure (frontend-structure-20270102)
 
-## Status: applied — awaiting /opsx-flux-archive
+## Status: archived — cycle complete
 
 ## Source
-- design.md: openspec/changes/frontend-structure-20270102/design.md
+- design.md: openspec/archive/frontend-structure-20270102/design.md
 
 ## TG1 — shared/ layer (GREEN, committed 6438a46)
 - [x] 1.1 Create shared/lib/client.ts + schemas/, shared/hooks/useForm.ts, shared/ui/, shared/utils/clock.ts with index.ts barrels; move tests colocated
@@ -28,6 +28,9 @@
 
 ## Last applied commit
 - 9d669ed feat: move entry, router and pages into app/ and page folders with barrels
+
+## Archive commit
+- 6b98f68 chore: archive frontend-structure-20270102 change artifacts
 
 ## Mutation gate result
 - N/A (pure restructure; no TS runtime logic added or changed)
