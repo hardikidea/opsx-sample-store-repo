@@ -248,16 +248,16 @@
 ## Source
 - design.md: openspec/changes/integration-contract-tests-20270102/design.md
 
-## TG0 — Change artifacts (pre-apply bundle)
+## TG0 — Change artifacts (pre-apply bundle) — COMMITTED 34df5e1
 - [x] 0.1 Write proposal.md (max 150 lines)
 - [x] 0.2 Write spec.md (contracts/interfaces only)
 - [x] 0.3 Write design.md (max 250 lines, mutation tests red)
 - [x] 0.4 Write tasks.md + change.json
-- [ ] 0.5 Pre-apply commit: bundle proposal.md, spec.md, design.md, tasks.md, change.json
+- [x] 0.5 Pre-apply commit: bundle proposal.md, spec.md, design.md, tasks.md, change.json — committed 34df5e1 feat(tests): propose integration and contract tests stage artifacts
 
-## TG1 — Backend integration tests (supertest)
-- [ ] 1.1-1.32: TDD integration tests for all backend routes
-- [ ] 1.33 All backend integration tests green
+## TG1 — Backend integration tests (supertest) — COMPLETE (green commit pending)
+- [x] 1.1-1.32: TDD integration tests for all backend routes
+- [x] 1.33 All backend integration tests green (66 tests: public 4, auth 32, rbac 30)
 - [ ] 1.34 Deploy gate: human integrates and deploys TG1 to dev — awaiting human deploy
 
 ## TG2 — Contract tests (OpenAPI + route handler contracts)
