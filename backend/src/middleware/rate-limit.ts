@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { RedisClient } from "../infrastructure/redis.js";
 import { Logger } from "../infrastructure/logger.js";
+import { AuditEmitter, createAuditEmitter } from "../audit/audit-emitter.js";
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -61,7 +62,8 @@ export class RateLimiter {
 export function rateLimit(
   redisClient: RedisClient,
   options?: RateLimitOptions,
-  logger?: Logger
+  logger?: Logger,
+  auditEmitter: AuditEmitter = createAuditEmitter()
 ) {
   const limiter = new RateLimiter(
     redisClient,
@@ -95,6 +97,17 @@ export function rateLimit(
         res.setHeader("Retry-After", String(result.retryAfter));
       }
       res.status(429).json({ error: "too many requests" });
+      auditEmitter.emit({
+        event: "rate-limit.exceeded",
+        actorId: null,
+        actorEmail: null,
+        action: "rate-limit-exceeded",
+        resource: "ip",
+        resourceId: ip,
+        outcome: "failure",
+        metadata: { limit: limiter.limit, remaining: 0 },
+        timestamp: new Date().toISOString(),
+      });
       return;
     }
 

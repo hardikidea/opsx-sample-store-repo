@@ -3,23 +3,53 @@ import { RoleService } from "../services/role.service.js";
 import { PermissionService } from "../services/permission.service.js";
 import { UserRoleService } from "../services/user-role.service.js";
 import { UserPermissionService } from "../services/user-permission.service.js";
+import { AuditEmitter, createAuditEmitter } from "../../audit/audit-emitter.js";
 
 export class RbacController {
   private readonly roleService: RoleService;
   private readonly permissionService: PermissionService;
   private readonly userRoleService: UserRoleService;
   private readonly userPermissionService: UserPermissionService;
+  private readonly _audit: AuditEmitter;
 
   constructor(
     roleService: RoleService,
     permissionService: PermissionService,
     userRoleService: UserRoleService,
-    userPermissionService: UserPermissionService
+    userPermissionService: UserPermissionService,
+    auditEmitter: AuditEmitter = createAuditEmitter()
   ) {
     this.roleService = roleService;
     this.permissionService = permissionService;
     this.userRoleService = userRoleService;
     this.userPermissionService = userPermissionService;
+    this._audit = auditEmitter;
+  }
+
+  private _actorId(req: Request): string | null {
+    return (req as unknown as { user?: { sub: string | null } }).user?.sub ?? null;
+  }
+
+  private _auditEvent(
+    event: string,
+    action: string,
+    resource: string,
+    outcome: "success" | "failure",
+    req: Request,
+    resourceId: string | null = null,
+    metadata: Record<string, unknown> = {}
+  ): void {
+    this._audit.emit({
+      event,
+      actorId: this._actorId(req),
+      actorEmail: null,
+      action,
+      resource,
+      resourceId,
+      outcome,
+      metadata,
+      timestamp: new Date().toISOString(),
+    });
   }
 
   createRole = async (req: Request, res: Response): Promise<void> => {
@@ -33,9 +63,13 @@ export class RbacController {
     }
     try {
       const role = await this.roleService.createRole(name, description);
+      this._auditEvent("rbac.role.create", "createRole", "role", "success", req, role.id);
       res.status(201).json({ role });
     } catch (err: unknown) {
       if (err instanceof Error && err.message === "role already exists") {
+        this._auditEvent("rbac.role.create", "createRole", "role", "failure", req, null, {
+          reason: "role already exists",
+        });
         res.status(409).json({ error: "role already exists" });
         return;
       }
@@ -75,14 +109,40 @@ export class RbacController {
         name,
         description,
       });
+      this._auditEvent(
+        "rbac.role.update",
+        "updateRole",
+        "role",
+        "success",
+        req,
+        req.params.id as string,
+      );
       res.status(200).json({ role });
     } catch (err: unknown) {
       if (err instanceof Error) {
         if (err.message === "role not found") {
+          this._auditEvent(
+            "rbac.role.update",
+            "updateRole",
+            "role",
+            "failure",
+            req,
+            req.params.id as string,
+            { reason: "role not found" },
+          );
           res.status(404).json({ error: "role not found" });
           return;
         }
         if (err.message === "role already exists") {
+          this._auditEvent(
+            "rbac.role.update",
+            "updateRole",
+            "role",
+            "failure",
+            req,
+            req.params.id as string,
+            { reason: "role already exists" },
+          );
           res.status(409).json({ error: "role already exists" });
           return;
         }
@@ -94,9 +154,26 @@ export class RbacController {
   deleteRole = async (req: Request, res: Response): Promise<void> => {
     try {
       await this.roleService.deleteRole(req.params.id as string);
+      this._auditEvent(
+        "rbac.role.delete",
+        "deleteRole",
+        "role",
+        "success",
+        req,
+        req.params.id as string
+      );
       res.status(200).json({ ok: true });
     } catch (err: unknown) {
       if (err instanceof Error && err.message === "role not found") {
+        this._auditEvent(
+          "rbac.role.delete",
+          "deleteRole",
+          "role",
+          "failure",
+          req,
+          req.params.id as string,
+          { reason: "role not found" }
+        );
         res.status(404).json({ error: "role not found" });
         return;
       }
@@ -124,9 +201,26 @@ export class RbacController {
         scope,
         description
       );
+      this._auditEvent(
+        "rbac.permission.create",
+        "createPermission",
+        "permission",
+        "success",
+        req,
+        permission.id
+      );
       res.status(201).json({ permission });
     } catch (err: unknown) {
       if (err instanceof Error && err.message === "permission already exists") {
+        this._auditEvent(
+          "rbac.permission.create",
+          "createPermission",
+          "permission",
+          "failure",
+          req,
+          null,
+          { reason: "permission already exists" }
+        );
         res.status(409).json({ error: "permission already exists" });
         return;
       }
@@ -153,13 +247,21 @@ export class RbacController {
     try {
       await this.userRoleService.assignRole(userId, roleId);
       const roles = await this.userRoleService.getUserRoles(userId);
+      this._auditEvent("rbac.user-role.grant", "assignRoleToUser", "user-role", "success", req, userId);
       res.status(200).json({ roles });
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        if (err.message === "role not found") {
-          res.status(404).json({ error: "role not found" });
-          return;
-        }
+      if (err instanceof Error && err.message === "role not found") {
+        this._auditEvent(
+          "rbac.user-role.grant",
+          "assignRoleToUser",
+          "user-role",
+          "failure",
+          req,
+          userId,
+          { reason: "role not found" }
+        );
+        res.status(404).json({ error: "role not found" });
+        return;
       }
       res.status(500).json({ error: "failed to assign role" });
     }
@@ -169,6 +271,7 @@ export class RbacController {
     const { userId, roleId } = req.params as { userId: string; roleId: string };
     try {
       await this.userRoleService.revokeRole(userId, roleId);
+      this._auditEvent("rbac.user-role.revoke", "revokeRoleFromUser", "user-role", "success", req, userId);
       res.status(200).json({ ok: true });
     } catch {
       res.status(500).json({ error: "failed to revoke role" });
@@ -197,9 +300,26 @@ export class RbacController {
       const permissions = await this.userPermissionService.getUserPermissions(
         userId
       );
+      this._auditEvent(
+        "rbac.user-permission.grant",
+        "grantPermissionToUser",
+        "user-permission",
+        "success",
+        req,
+        userId
+      );
       res.status(200).json({ permissions });
     } catch (err: unknown) {
       if (err instanceof Error && err.message === "permission not found") {
+        this._auditEvent(
+          "rbac.user-permission.grant",
+          "grantPermissionToUser",
+          "user-permission",
+          "failure",
+          req,
+          userId,
+          { reason: "permission not found" }
+        );
         res.status(404).json({ error: "permission not found" });
         return;
       }
@@ -217,6 +337,14 @@ export class RbacController {
     };
     try {
       await this.userPermissionService.revokePermission(userId, permissionId);
+      this._auditEvent(
+        "rbac.user-permission.revoke",
+        "revokePermissionFromUser",
+        "user-permission",
+        "success",
+        req,
+        userId
+      );
       res.status(200).json({ ok: true });
     } catch {
       res.status(500).json({ error: "failed to revoke permission" });

@@ -8,6 +8,7 @@ import { InMemoryRoleRepository } from "./in-memory-role.repository.js";
 import { InMemoryPermissionRepository } from "./in-memory-permission.repository.js";
 import { InMemoryUserRoleRepository } from "./in-memory-user-role.repository.js";
 import { InMemoryUserPermissionRepository } from "./in-memory-user-permission.repository.js";
+import { AuditEmitter, type AuditEvent } from "../../audit/audit-emitter.js";
 
 function jsonRes() {
   let statusCode = 200;
@@ -176,5 +177,167 @@ describe("RbacController", () => {
       expect(res.statusCode).toBe(404);
       expect(res.body.error).toBe("permission not found");
     });
+  });
+});
+
+describe("RbacController audit events", () => {
+  let events: AuditEvent[];
+  let emitter: AuditEmitter;
+  let controller: RbacController;
+  let roleRepo: InMemoryRoleRepository;
+  let permRepo: InMemoryPermissionRepository;
+  let userRoleRepo: InMemoryUserRoleRepository;
+  let userPermRepo: InMemoryUserPermissionRepository;
+
+  function emittedEvent(event: string): AuditEvent | undefined {
+    return events.find((e) => e.event === event);
+  }
+
+  async function buildController(): Promise<void> {
+    events = [];
+    emitter = AuditEmitter.createNull({ events });
+    roleRepo = new InMemoryRoleRepository();
+    permRepo = new InMemoryPermissionRepository();
+    userRoleRepo = new InMemoryUserRoleRepository();
+    userPermRepo = new InMemoryUserPermissionRepository();
+    const roleService = new RoleService(roleRepo);
+    const permissionService = new PermissionService(permRepo);
+    const userRoleService = new UserRoleService(userRoleRepo, roleRepo);
+    const userPermissionService = new UserPermissionService(userPermRepo, permRepo);
+    controller = new RbacController(
+      roleService,
+      permissionService,
+      userRoleService,
+      userPermissionService,
+      emitter
+    );
+  }
+
+  beforeEach(async () => {
+    await buildController();
+  });
+
+  it("createRole success emits rbac.role.create", async () => {
+    const req: any = {
+      body: { name: "admin", description: "Full access" },
+      user: { sub: "admin-1", roles: ["admin"], permissions: [] },
+    };
+    const res = jsonRes();
+    await controller.createRole(req, res);
+    expect(res.statusCode).toBe(201);
+    const emitted = emittedEvent("rbac.role.create");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+    expect(emitted!.actorId).toBe("admin-1");
+  });
+
+  it("createRole duplicate emits rbac.role.create with failure outcome", async () => {
+    await roleRepo.create("admin");
+    const req: any = { body: { name: "admin" } };
+    const res = jsonRes();
+    await controller.createRole(req, res);
+    expect(res.statusCode).toBe(409);
+    const emitted = emittedEvent("rbac.role.create");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("failure");
+  });
+
+  it("updateRole success emits rbac.role.update", async () => {
+    await roleRepo.create("admin");
+    const role = await roleRepo.findByName("admin");
+    const req: any = { params: { id: role!.id }, body: { name: "operator" } };
+    const res = jsonRes();
+    await controller.updateRole(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("rbac.role.update");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+  });
+
+  it("updateRole not found emits rbac.role.update with failure outcome", async () => {
+    const req: any = { params: { id: "unknown-role" }, body: { name: "x" } };
+    const res = jsonRes();
+    await controller.updateRole(req, res);
+    expect(res.statusCode).toBe(404);
+    const emitted = emittedEvent("rbac.role.update");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("failure");
+  });
+
+  it("deleteRole success emits rbac.role.delete", async () => {
+    await roleRepo.create("admin");
+    const role = await roleRepo.findByName("admin");
+    const req: any = { params: { id: role!.id } };
+    const res = jsonRes();
+    await controller.deleteRole(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("rbac.role.delete");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+  });
+
+  it("createPermission success emits rbac.permission.create", async () => {
+    const req: any = {
+      body: { key: "orders:read", resource: "orders", action: "read" },
+    };
+    const res = jsonRes();
+    await controller.createPermission(req, res);
+    expect(res.statusCode).toBe(201);
+    const emitted = emittedEvent("rbac.permission.create");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+  });
+
+  it("assignRoleToUser success emits rbac.user-role.grant", async () => {
+    await roleRepo.create("admin");
+    const role = await roleRepo.findByName("admin");
+    const req: any = { params: { userId: "user-1" }, body: { roleId: role!.id } };
+    const res = jsonRes();
+    await controller.assignRoleToUser(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("rbac.user-role.grant");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+  });
+
+  it("revokeRoleFromUser success emits rbac.user-role.revoke", async () => {
+    await roleRepo.create("admin");
+    const role = await roleRepo.findByName("admin");
+    const req: any = { params: { userId: "user-1", roleId: role!.id } };
+    const res = jsonRes();
+    await controller.revokeRoleFromUser(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("rbac.user-role.revoke");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+  });
+
+  it("grantPermissionToUser success emits rbac.user-permission.grant", async () => {
+    await permRepo.create("orders:read", "orders", "read");
+    const perm = await permRepo.findByKey("orders:read");
+    const req: any = {
+      params: { userId: "user-1" },
+      body: { permissionId: perm!.id },
+    };
+    const res = jsonRes();
+    await controller.grantPermissionToUser(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("rbac.user-permission.grant");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+  });
+
+  it("revokePermissionFromUser success emits rbac.user-permission.revoke", async () => {
+    await permRepo.create("orders:read", "orders", "read");
+    const perm = await permRepo.findByKey("orders:read");
+    const req: any = {
+      params: { userId: "user-1", permissionId: perm!.id },
+    };
+    const res = jsonRes();
+    await controller.revokePermissionFromUser(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("rbac.user-permission.revoke");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
   });
 });
