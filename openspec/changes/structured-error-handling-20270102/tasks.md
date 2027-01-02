@@ -34,13 +34,13 @@ Acceptance criteria (one automated test per criterion):
 - [x] 2.1 Write failing test: ApiError carries code parsed from response body; formatApiError prefers code, returns details for 400 — Verify: red, vitest `client.test.ts` — prerequisite: 1.4 — commit d1bc974
 - [x] 2.2 Implement ApiError.code + formatApiError code-preference + details — Verify: green, vitest `client.test.ts` — prerequisite: 2.1 — commit d1bc974
 - [x] 2.3 Wire `useLoginScreen`/`useRolesScreen` to render per-field details where opted in — Verify: green, vitest/react test — prerequisite: 2.2 — commit f760bed
-- [ ] 2.4 Deploy gate: human integrates and deploys TG2 to dev. Do not start TG3. — awaiting human deploy
+- [x] 2.4 Deploy gate: human integrates and deploys TG2 to dev. Do not start TG3. — deploy confirmed
 
 ## TG3 — Frontend error boundary + unhandledRejection (TDD red first)
-- [ ] 3.1 Write failing test: top-level error boundary catches render errors and shows reload fallback — Verify: red, vitest/react test — prerequisite: 2.3
-- [ ] 3.2 Implement error boundary + `unhandledRejection` handler — Verify: green, vitest/react test — prerequisite: 3.1
-- [ ] 3.3 Mount error boundary at app root; register unhandledRejection handler — Verify: green, vitest/react test — prerequisite: 3.2
-- [ ] 3.4 Deploy gate: human integrates and deploys TG3 to dev. Do not start TG4.
+- [x] 3.1 Write failing test: top-level error boundary catches render errors and shows reload fallback — Verify: red, vitest/react test — prerequisite: 2.3 — commit 6d6f816
+- [x] 3.2 Implement error boundary + `unhandledRejection` handler — Verify: green, vitest/react test — prerequisite: 3.1 — commit 6d6f816
+- [x] 3.3 Mount error boundary at app root; register unhandledRejection handler — Verify: green, vitest/react test — prerequisite: 3.2 — commit f93dfa4
+- [ ] 3.4 Deploy gate: human integrates and deploys TG3 to dev. Do not start TG4. — awaiting human deploy
 
 ## TG4 — Validation gate (final deploy gate)
 - [ ] 4.1 habit-hooks clean on backend/src/errors/ and frontend error boundary

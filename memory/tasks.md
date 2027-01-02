@@ -1,6 +1,6 @@
 # Tasks: Structured error handling — beyond generic 500 catch-all
 
-## Status: in progress — TG2 applied (commit f760bed), TG2 deploy gate awaiting human
+## Status: in progress — TG3 applied (commit f93dfa4), TG3 deploy gate awaiting human
 
 ## Source
 - design.md: openspec/changes/structured-error-handling-20270102/design.md
@@ -31,7 +31,7 @@
 ## TG3 — Frontend error boundary + unhandledRejection (pending)
 - [x] 3.1 Write failing test: top-level error boundary catches render errors and shows reload fallback — commit 6d6f816
 - [x] 3.2 Implement error boundary + unhandledRejection handler — commit 6d6f816
-- [ ] 3.3 Mount error boundary at app root; register unhandledRejection handler — in progress
+- [x] 3.3 Mount error boundary at app root; register unhandledRejection handler — commit f93dfa4
 - [ ] 3.4 Deploy gate: human integrates and deploys TG3 to dev. Do not start TG4. — awaiting human deploy
 
 ## TG4 — Validation gate (pending)
@@ -41,4 +41,4 @@
 - [ ] 4.4 Deploy gate: human integrates and deploys TG4 to prod — awaiting human deploy
 
 ## Last applied commit
-- 135a963 apply TG0.1-0.2: AppError taxonomy (green)
+- f93dfa4 apply TG3.3: mount error boundary at app root (green)
