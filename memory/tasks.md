@@ -238,3 +238,49 @@
 
 ## Mutation gate result
 - green (80.34% >= 80% on design.md targets)
+
+---
+
+# Tasks: Integration tests and Contract tests (integration-contract-tests-20270102)
+
+## Status: proposed
+
+## Source
+- design.md: openspec/changes/integration-contract-tests-20270102/design.md
+
+## TG0 — Change artifacts (pre-apply bundle)
+- [x] 0.1 Write proposal.md (max 150 lines)
+- [x] 0.2 Write spec.md (contracts/interfaces only)
+- [x] 0.3 Write design.md (max 250 lines, mutation tests red)
+- [x] 0.4 Write tasks.md + change.json
+- [ ] 0.5 Pre-apply commit: bundle proposal.md, spec.md, design.md, tasks.md, change.json
+
+## TG1 — Backend integration tests (supertest)
+- [ ] 1.1-1.32: TDD integration tests for all backend routes
+- [ ] 1.33 All backend integration tests green
+- [ ] 1.34 Deploy gate: human integrates and deploys TG1 to dev — awaiting human deploy
+
+## TG2 — Contract tests (OpenAPI + route handler contracts)
+- [ ] 2.1-2.6: Contract tests against new + archived openapi.yaml
+- [ ] 2.7 All contract tests green
+- [ ] 2.8 Deploy gate: human integrates and deploys TG2 to dev — awaiting human deploy
+
+## TG3 — e2e Playwright tests (smoke + auth + RBAC)
+- [ ] 3.1-3.10: e2e tests (health, homepage, auth flow, RBAC flows)
+- [ ] 3.11-3.12: global-setup/teardown (Docker Compose, Prisma migrate, seed)
+- [ ] 3.13 All e2e tests green
+- [ ] 3.14 Deploy gate: human integrates and deploys TG3 to dev — awaiting human deploy
+
+## TG4 — Validation gate
+- [ ] 4.1 tsc clean
+- [ ] 4.2 eslint --max-warnings 0 clean
+- [ ] 4.3 habit-hooks check (pre-approved gap)
+- [ ] 4.4 stryker mutation N/A (test-only change)
+- [ ] 4.5 All tests green
+- [ ] 4.6 Deploy gate: human integrates and deploys to prod — awaiting human deploy
+
+## Last applied commit
+- none (change not yet applied)
+
+## Mutation gate result
+- N/A (test-only change; no src/auth/**/*.ts implementation to mutate)
