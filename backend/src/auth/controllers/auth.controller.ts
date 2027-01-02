@@ -6,6 +6,7 @@ import { MfaService } from "../services/mfa.service.js";
 import { RefreshTokenRepository } from "../repositories/refresh-token.repository.js";
 import { PasswordResetRepository } from "../repositories/password-reset.repository.js";
 import { ConflictError, UnauthorizedError } from "../../errors/app-error.js";
+import { AuditEmitter, createAuditEmitter } from "../../audit/audit-emitter.js";
 
 const REFRESH_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 1 day
 const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000; // 15 minutes
@@ -16,19 +17,44 @@ export class AuthController {
   private readonly mfaService: MfaService;
   private readonly refreshTokenRepo: RefreshTokenRepository;
   private readonly passwordResetRepo: PasswordResetRepository;
+  private readonly _audit: AuditEmitter;
 
   constructor(
     userService: UserService,
     tokenService: TokenService,
     mfaService: MfaService,
     refreshTokenRepo: RefreshTokenRepository,
-    passwordResetRepo: PasswordResetRepository
+    passwordResetRepo: PasswordResetRepository,
+    auditEmitter: AuditEmitter = createAuditEmitter()
   ) {
     this.userService = userService;
     this.tokenService = tokenService;
     this.mfaService = mfaService;
     this.refreshTokenRepo = refreshTokenRepo;
     this.passwordResetRepo = passwordResetRepo;
+    this._audit = auditEmitter;
+  }
+
+  private _auditEvent(
+    event: string,
+    action: string,
+    resource: string,
+    outcome: "success" | "failure",
+    actorId: string | null,
+    actorEmail: string | null,
+    metadata: Record<string, unknown> = {}
+  ): void {
+    this._audit.emit({
+      event,
+      actorId,
+      actorEmail,
+      action,
+      resource,
+      resourceId: actorId ?? null,
+      outcome,
+      metadata,
+      timestamp: new Date().toISOString(),
+    });
   }
 
   register = async (req: Request, res: Response): Promise<void> => {
@@ -36,6 +62,15 @@ export class AuthController {
 
     try {
       const user = await this.userService.createUser(email, password);
+      this._auditEvent(
+        "auth.register",
+        "register",
+        "auth",
+        "success",
+        user.id,
+        email,
+        { userId: user.id }
+      );
       const accessToken = this.tokenService.issueAccessToken({
         sub: user.id,
         roles: [user.role],
@@ -57,6 +92,15 @@ export class AuthController {
       });
     } catch (err: unknown) {
       if (err instanceof Error && err.message === "email already registered") {
+        this._auditEvent(
+          "auth.register",
+          "register",
+          "auth",
+          "failure",
+          null,
+          email,
+          { reason: "email already registered" }
+        );
         throw new ConflictError("email already registered");
       }
       throw err;
@@ -72,11 +116,29 @@ export class AuthController {
 
     const valid = await this.userService.validatePassword(email, password);
     if (!valid) {
+      this._auditEvent(
+        "auth.login",
+        "login",
+        "auth",
+        "failure",
+        null,
+        email,
+        { reason: "invalid credentials" }
+      );
       throw new UnauthorizedError("invalid credentials");
     }
 
     const user = await this.userService.findUserByEmail(email);
     if (!user) {
+      this._auditEvent(
+        "auth.login",
+        "login",
+        "auth",
+        "failure",
+        null,
+        email,
+        { reason: "user not found" }
+      );
       res.status(401).json({ error: "invalid credentials" });
       return;
     }
@@ -111,6 +173,11 @@ export class AuthController {
       user.id,
       new Date(Date.now() + REFRESH_TOKEN_TTL_MS)
     );
+
+    this._auditEvent("auth.login", "login", "auth", "success", user.id, email, {
+      mfaVerified,
+      enrolled,
+    });
 
     res.status(200).json({
       accessToken,
@@ -181,6 +248,15 @@ export class AuthController {
       // In production, send token via email here
     }
 
+    this._auditEvent(
+      "auth.password-reset-request",
+      "password-reset-request",
+      "auth",
+      "success",
+      user?.id ?? null,
+      email
+    );
+
     res.status(200).json({ ok: true });
   };
 
@@ -191,6 +267,15 @@ export class AuthController {
     };
 
     if (!token || !newPassword) {
+      this._auditEvent(
+        "auth.password-reset-confirm",
+        "password-reset-confirm",
+        "auth",
+        "failure",
+        null,
+        null,
+        { reason: "missing token or new password" }
+      );
       res.status(401).json({ error: "reset token invalid or expired" });
       return;
     }
@@ -199,19 +284,36 @@ export class AuthController {
     const record = await this.passwordResetRepo.findByHash(tokenHash);
 
     if (!record || record.usedAt || record.expiresAt < new Date()) {
+      this._auditEvent(
+        "auth.password-reset-confirm",
+        "password-reset-confirm",
+        "auth",
+        "failure",
+        null,
+        null,
+        { reason: "invalid or expired token" }
+      );
       res.status(401).json({ error: "reset token invalid or expired" });
       return;
     }
 
+    let actorEmail: string | null = null;
     try {
-      await this.userService.updatePassword(
-        // Look up email from userId to change the password
-        await this.lookupEmailByUserId(record.userId),
-        newPassword
-      );
+      // Look up email from userId to change the password
+      actorEmail = await this.lookupEmailByUserId(record.userId);
+      await this.userService.updatePassword(actorEmail, newPassword);
     } catch {
       // User deleted between reset request and confirm — token still valid,
       // but no account to reset. Return 401 instead of 500.
+      this._auditEvent(
+        "auth.password-reset-confirm",
+        "password-reset-confirm",
+        "auth",
+        "failure",
+        record.userId,
+        null,
+        { reason: "user not found" }
+      );
       res.status(401).json({ error: "reset token invalid or expired" });
       return;
     }
@@ -222,6 +324,15 @@ export class AuthController {
 
     // Revoke all existing sessions/refresh tokens after password reset
     await this.refreshTokenRepo.revokeAllForUser(record.userId);
+
+    this._auditEvent(
+      "auth.password-reset-confirm",
+      "password-reset-confirm",
+      "auth",
+      "success",
+      record.userId,
+      actorEmail
+    );
 
     res.status(200).json({ ok: true });
   };
@@ -245,6 +356,19 @@ export class AuthController {
         // Token invalid — still return 200 (logout is idempotent)
       }
     }
+
+    let actorId: string | null = null;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      try {
+        const payload = this.tokenService.verifyAccessToken(authHeader.slice(7));
+        actorId = payload.sub;
+      } catch {
+        // token invalid — actor stays null
+      }
+    }
+
+    this._auditEvent("auth.logout", "logout", "auth", "success", actorId, null);
+
     res.status(200).json({ ok: true });
   };
 

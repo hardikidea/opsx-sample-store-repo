@@ -8,6 +8,7 @@ import { InMemoryMfaRepository } from "./in-memory-mfa.repository.js";
 import { InMemoryRefreshTokenRepository } from "./in-memory-refresh-token.repository.js";
 import { InMemoryPasswordResetRepository } from "./in-memory-password-reset.repository.js";
 import { ConflictError, UnauthorizedError } from "../../errors/app-error.js";
+import { AuditEmitter, type AuditEvent } from "../../audit/audit-emitter.js";
 
 function jsonRes() {
   let statusCode = 200;
@@ -151,5 +152,140 @@ describe("AuthController", () => {
       await controller.me(req, res);
       expect(res.statusCode).toBe(401);
     });
+  });
+});
+
+describe("AuthController audit events", () => {
+  let events: AuditEvent[];
+  let emitter: AuditEmitter;
+  let controller: AuthController;
+  let userService: UserService;
+  let tokenService: TokenService;
+  let passwordResetRepo: InMemoryPasswordResetRepository;
+
+  function emittedEvent(event: string): AuditEvent | undefined {
+    return events.find((e) => e.event === event);
+  }
+
+  async function buildController(): Promise<void> {
+    events = [];
+    emitter = AuditEmitter.createNull({ events });
+    const userRepo = new InMemoryUserRepository();
+    const mfaRepo = new InMemoryMfaRepository();
+    const refreshTokenRepo = new InMemoryRefreshTokenRepository();
+    passwordResetRepo = new InMemoryPasswordResetRepository();
+    userService = new UserService(userRepo);
+    tokenService = TokenService.createNull("test-secret-key-do-not-use-in-production");
+    const mfaService = MfaService.createNull(mfaRepo);
+    controller = new AuthController(
+      userService,
+      tokenService,
+      mfaService,
+      refreshTokenRepo,
+      passwordResetRepo,
+      emitter
+    );
+  }
+
+  beforeEach(async () => {
+    await buildController();
+  });
+
+  it("register success emits auth.register", async () => {
+    const req: any = { body: { email: "alice@example.com", password: "secret123" } };
+    const res = jsonRes();
+    await controller.register(req, res);
+    expect(res.statusCode).toBe(201);
+    const emitted = emittedEvent("auth.register");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+    expect(emitted!.actorEmail).toBe("alice@example.com");
+    expect(emitted!.actorId).toBeDefined();
+  });
+
+  it("register conflict emits auth.register with failure outcome", async () => {
+    await userService.createUser("alice@example.com", "secret123");
+    const req: any = { body: { email: "alice@example.com", password: "secret123" } };
+    const res = jsonRes();
+    await expect(controller.register(req, res)).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    const emitted = emittedEvent("auth.register");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("failure");
+    expect(emitted!.actorEmail).toBe("alice@example.com");
+  });
+
+  it("login success emits auth.login", async () => {
+    await userService.createUser("alice@example.com", "password123");
+    const req: any = { body: { email: "alice@example.com", password: "password123" } };
+    const res = jsonRes();
+    await controller.login(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("auth.login");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+    expect(emitted!.actorEmail).toBe("alice@example.com");
+  });
+
+  it("login invalid credentials emits auth.login with failure outcome", async () => {
+    const req: any = { body: { email: "alice@example.com", password: "wrong" } };
+    const res = jsonRes();
+    await expect(controller.login(req, res)).rejects.toMatchObject({
+      statusCode: 401,
+    });
+    const emitted = emittedEvent("auth.login");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("failure");
+  });
+
+  it("logout emits auth.logout", async () => {
+    const req: any = { headers: {} };
+    const res = jsonRes();
+    await controller.logout(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("auth.logout");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+  });
+
+  it("password reset request emits auth.password-reset-request", async () => {
+    await userService.createUser("alice@example.com", "password123");
+    const req: any = { body: { email: "alice@example.com" } };
+    const res = jsonRes();
+    await controller.passwordResetRequest(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("auth.password-reset-request");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+    expect(emitted!.actorEmail).toBe("alice@example.com");
+  });
+
+  it("password reset confirm success emits auth.password-reset-confirm", async () => {
+    const user = await userService.createUser("alice@example.com", "password123");
+    const token = tokenService.issueRefreshToken();
+    const tokenHash = await tokenService.hashRefreshToken(token);
+    await passwordResetRepo.create(
+      user.id,
+      tokenHash,
+      new Date(Date.now() + 15 * 60 * 1000)
+    );
+    const req: any = { body: { token, newPassword: "newPassword123" } };
+    const res = jsonRes();
+    await controller.passwordResetConfirm(req, res);
+    expect(res.statusCode).toBe(200);
+    const emitted = emittedEvent("auth.password-reset-confirm");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("success");
+  });
+
+  it("password reset confirm invalid token emits auth.password-reset-confirm with failure outcome", async () => {
+    const req: any = { body: { token: "unknown-token", newPassword: "newPassword123" } };
+    const res = jsonRes();
+    await controller.passwordResetConfirm(req, res);
+    expect(res.statusCode).toBe(401);
+    const emitted = emittedEvent("auth.password-reset-confirm");
+    expect(emitted).toBeDefined();
+    expect(emitted!.outcome).toBe("failure");
   });
 });
