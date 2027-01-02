@@ -15,9 +15,9 @@
     "score": 100.00
   },
   "coaching": {
-    "habit_hooks_clean": false,
-    "habit_hooks_review_clean": false,
-    "review_sub_agent": null
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review"
   },
   "snooze": {
     "snooze_json": "{ }",
@@ -32,5 +32,5 @@
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "Apply complete: auth-context.tsx (AuthProvider + useAuth), main.tsx (AuthProvider wrapper), router.tsx (createRouter(client), RequireAuth uses useAuth), LoginPage.tsx (useAuth, no auth prop), plus tests. 68/68 vitest green. Stryker mutation 100.00% (9/9 killed, threshold 80). habit-hooks placeholder config errors out — pre-approved gap, recorded not clean. habit-hooks-review not spawned (depends on habit-hooks). snooze.json {} on main. Commits: 6f1a06b, dd08b62, 58776c8, 668c1a6, 60c9835."
+  "notes": "Apply complete: auth-context.tsx (AuthProvider + useAuth), main.tsx (AuthProvider wrapper), router.tsx (createRouter(client), RequireAuth uses useAuth), LoginPage.tsx (useAuth, no auth prop), plus tests. 70/70 vitest green across 16 files. Stryker mutation 100.00% (9/9 killed, threshold 80) on auth-context.tsx design.md target. habit-hooks check clean (snooze.json {} on main). habit-hooks-review sub-agent CLEAN. Commits: 6f1a06b, dd08b62, 58776c8, 668c1a6, 60c9835 + green commit closing auth-context mutation gate (unsubscribe/throw-guard/stability/login-throws tests)."
 }

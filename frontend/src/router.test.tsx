@@ -1,19 +1,26 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { type ReactNode } from "react";
 import { TokenStorage } from "./auth/storage";
 import { AuthProvider, useAuth } from "./auth/auth-context";
 import { ApiClient } from "./api/client";
 import { RequireAuth, createRouter } from "./router";
 
+function fakeClient(): ApiClient {
+  return ApiClient.createNull();
+}
+
 function renderWithAuth(ui: React.ReactElement, isAuthenticated: boolean) {
   const storage = TokenStorage.createNull();
-  if (isAuthenticated) {
+  if (!isAuthenticated) {
+    storage.clear();
+  } else {
     storage.setAccessToken("access-1");
   }
   render(
     <MemoryRouter initialEntries={["/roles"]}>
-      <AuthProvider client={ApiClient.createNull()} storage={storage} onNavigate={() => {}}>
+      <AuthProvider client={fakeClient()} storage={storage} onNavigate={() => {}}>
         {ui}
       </AuthProvider>
     </MemoryRouter>
@@ -21,6 +28,13 @@ function renderWithAuth(ui: React.ReactElement, isAuthenticated: boolean) {
 }
 
 describe("RequireAuth", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("redirects unauthenticated users to /login", async () => {
     renderWithAuth(
@@ -67,7 +81,9 @@ describe("RequireAuth", () => {
 
 describe("createRouter", () => {
   it("returns routes for all pages with auth guard on protected routes", () => {
-    const routes = createRouter(ApiClient.createNull());
+    const client = fakeClient();
+
+    const routes = createRouter(client);
 
     const paths = routes.map((r) => r.path);
     expect(paths).toEqual(["/login", "/profile", "/roles", "/permissions", "/users"]);
@@ -88,22 +104,21 @@ describe("createRouter", () => {
       captured = useAuth();
       return null;
     };
-    const storage = TokenStorage.createNull();
-    storage.setAccessToken("access-1");
-
     render(
       <MemoryRouter initialEntries={["/roles"]}>
-        <AuthProvider client={ApiClient.createNull()} storage={storage} onNavigate={() => {}}>
+        <AuthProvider
+          client={fakeClient()}
+          storage={TokenStorage.createNull()}
+          onNavigate={() => {}}>
           <RequireAuth>
             <TestComp />
           </RequireAuth>
         </AuthProvider>
       </MemoryRouter>
     );
-
     expect(captured).toBeDefined();
-    expect(typeof captured!.isAuthenticated).toBe("function");
-    expect(typeof captured!.login).toBe("function");
-    expect(typeof captured!.logout).toBe("function");
+    expect(typeof captured.isAuthenticated).toBe("function");
+    expect(typeof captured.login).toBe("function");
+    expect(typeof captured.logout).toBe("function");
   });
 });

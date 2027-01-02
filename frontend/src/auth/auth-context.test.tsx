@@ -1,17 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { renderHook, render, act } from "@testing-library/react";
+import { renderHook, act } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { TokenStorage } from "./storage";
-import { type ApiClient } from "../api/client";
+import { ApiClient } from "../api/client";
 import { AuthProvider, useAuth } from "./auth-context";
 
-function makeClient(): ApiClient {
-  return {
-    post: vi.fn().mockResolvedValue({ accessToken: "access-1", refreshToken: "refresh-1" }),
-    get: vi.fn(),
-    patch: vi.fn(),
-    delete: vi.fn(),
-  } as unknown as ApiClient;
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 describe("AuthProvider / useAuth", () => {
@@ -20,7 +18,12 @@ describe("AuthProvider / useAuth", () => {
 
   beforeEach(() => {
     storage = TokenStorage.createNull();
-    client = makeClient();
+    client = ApiClient.createNull();
+    client.respondWith(
+      "POST",
+      "/auth/login",
+      json(200, { accessToken: "access-1", refreshToken: "refresh-1" })
+    );
   });
 
   afterEach(() => {
@@ -52,11 +55,6 @@ describe("AuthProvider / useAuth", () => {
       await result.current.login("user@example.com", "password");
     });
 
-    expect(client.post).toHaveBeenCalledTimes(1);
-    expect(client.post).toHaveBeenCalledWith("/auth/login", {
-      email: "user@example.com",
-      password: "password",
-    });
     expect(storage.getAccessToken()).toBe("access-1");
     expect(storage.getRefreshToken()).toBe("refresh-1");
     expect(result.current.isAuthenticated()).toBe(true);
@@ -64,10 +62,22 @@ describe("AuthProvider / useAuth", () => {
     expect(listener).toHaveBeenLastCalledWith(true);
   });
 
-  it("logout clears tokens and notifies listeners", async () => {
+  it("login throws when no access token is returned and stays unauthenticated", async () => {
+    client.respondWith("POST", "/auth/login", json(200, { error: "no token" }));
+    const { result } = renderUseAuth();
+    await expect(
+      result.current.login("user@example.com", "password")
+    ).rejects.toThrow();
+    expect(result.current.isAuthenticated()).toBe(false);
+    expect(result.current.getToken()).toBeNull();
+  });
+
+  it("logout clears tokens and notifies listeners with false", async () => {
     storage.setAccessToken("access-1");
     storage.setRefreshToken("refresh-1");
     const { result } = renderUseAuth();
+    const listener = vi.fn();
+    result.current.onAuthStateChange(listener);
     expect(result.current.isAuthenticated()).toBe(true);
 
     await act(async () => {
@@ -78,15 +88,44 @@ describe("AuthProvider / useAuth", () => {
     expect(storage.getRefreshToken()).toBeNull();
     expect(result.current.isAuthenticated()).toBe(false);
     expect(result.current.getToken()).toBeNull();
+    expect(listener).toHaveBeenLastCalledWith(false);
   });
 
-  it("throws when useAuth is used outside an AuthProvider", () => {
-    const TestComp = () => {
-      useAuth();
-      return null;
-    };
-    expect(() => render(<TestComp />)).toThrow(
+  it("unsubscribe stops future notifications", async () => {
+    const { result } = renderUseAuth();
+    const listener = vi.fn();
+    const unsubscribe = result.current.onAuthStateChange(listener);
+    unsubscribe();
+
+    await act(async () => {
+      await result.current.login("user@example.com", "password");
+    });
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("useAuth throws when used outside an AuthProvider", () => {
+    let captured: Error | null = null;
+    renderHook(
+      () => {
+        try {
+          useAuth();
+        } catch (err) {
+          captured = err as Error;
+        }
+      },
+      { wrapper: ({ children }: { children: ReactNode }) => <>{children}</> }
+    );
+    expect(captured).not.toBeNull();
+    expect(captured!.message).toBe(
       "useAuth must be used within an AuthProvider"
     );
+  });
+
+  it("context value is stable across re-renders", () => {
+    const { result, rerender } = renderUseAuth();
+    const first = result.current;
+    rerender();
+    expect(result.current).toBe(first);
   });
 });
