@@ -55,7 +55,7 @@ useAuth() ──► React context ──► AuthState (createAuthState) ──�
 - Runner: stryker (frontend/stryker.conf.mjs)
 - Threshold: 80% mutants killed
 - Mutants written: auth-context.tsx (context value identity, listener add/remove, login/logout state transitions)
-- Result: red (not yet implemented) at 2027-01-02
+- Result: green 100% ≥ 80% mutants killed at 2027-01-02
 
 ## UI/design pages (lazy ui-ux-pro-max)
 - Applies: no — auth context is a state/seam layer, no UI/design pages.
