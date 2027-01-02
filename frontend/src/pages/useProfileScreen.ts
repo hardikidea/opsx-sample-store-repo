@@ -17,7 +17,7 @@ export function useProfileScreen(client: ApiClient) {
     client
       .get<User>("/auth/me")
       .then((data) => setUser(data))
-      .catch((err) => setError(formatApiError(err, "Failed to load profile")));
+      .catch((err) => setError(formatApiError(err, "Failed to load profile").message));
   }, [client]);
 
   return { user, error, loadUser, formatList };

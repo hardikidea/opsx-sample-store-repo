@@ -27,7 +27,7 @@ export function useLoginScreen(auth: AuthState) {
     try {
       await auth.login(email, password);
     } catch (err) {
-      setError(formatApiError(err, "Invalid credentials"));
+      setError(formatApiError(err, "Invalid credentials").message);
     }
   };
 

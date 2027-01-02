@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { TokenStorage } from "../auth/storage";
-import { ApiClient } from "./client";
+import { ApiClient, ApiError, formatApiError } from "./client";
 
 const BASE_URL = "http://localhost:3000";
 
@@ -241,5 +241,59 @@ describe("ApiClient", () => {
     expect(storage.getAccessToken()).toBe("access-token-2");
     expect(storage.getRefreshToken()).toBe("refresh-token-1");
     expect(onRefreshFailure).not.toHaveBeenCalled();
+  });
+});
+
+describe("ApiError", () => {
+  it("carries status, message, and code", () => {
+    const err = new ApiError(409, "Already exists.", "CONFLICT");
+    expect(err.status).toBe(409);
+    expect(err.message).toBe("Already exists.");
+    expect(err.code).toBe("CONFLICT");
+    expect(err).toBeInstanceOf(Error);
+  });
+
+  it("defaults code to undefined when not provided", () => {
+    const err = new ApiError(500, "boom");
+    expect(err.code).toBeUndefined();
+  });
+});
+
+describe("formatApiError", () => {
+  it("prefers a stable code over the status-based fallback", () => {
+    const err = new ApiError(500, "unexpected", "INTERNAL_ERROR");
+    const result = formatApiError(err, "Something went wrong");
+    expect(result).toEqual({ message: "Server error. Try again later." });
+  });
+
+  it("maps a code to a user-facing message regardless of status", () => {
+    const err = new ApiError(400, "duplicate", "CONFLICT");
+    const result = formatApiError(err, "fallback");
+    expect(result).toEqual({ message: "Already exists." });
+  });
+
+  it("uses the status-based map when no code is present", () => {
+    const err = new ApiError(404, "not found");
+    const result = formatApiError(err, "fallback");
+    expect(result).toEqual({ message: "Not found." });
+  });
+
+  it("falls back to the provided fallback for unknown statuses", () => {
+    const err = new ApiError(418, "teapot");
+    const result = formatApiError(err, "fallback");
+    expect(result).toEqual({ message: "fallback" });
+  });
+
+  it("returns details for 400 so screens can render per-field messages", () => {
+    const details = [{ path: ["email"], message: "Invalid email address" }];
+    const err = new ApiError(400, "validation failed", "VALIDATION_ERROR");
+    (err as any).details = details;
+    const result = formatApiError(err, "fallback");
+    expect(result).toEqual({ message: "Invalid input.", details });
+  });
+
+  it("treats non-ApiError values as fallback", () => {
+    const result = formatApiError(new Error("boom"), "fallback");
+    expect(result).toEqual({ message: "fallback" });
   });
 });

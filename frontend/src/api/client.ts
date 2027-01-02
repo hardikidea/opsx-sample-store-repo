@@ -7,34 +7,59 @@ export interface CreateClientOptions {
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly code?: string;
+  readonly details?: { path: string[]; message: string }[];
+  constructor(
+    status: number,
+    message: string,
+    code?: string,
+    details?: { path: string[]; message: string }[]
+  ) {
     super(message);
+    this.name = "ApiError";
     this.status = status;
+    this.code = code;
+    this.details = details;
   }
+}
+
+const codeToMessage: Record<string, string> = {
+  VALIDATION_ERROR: "Invalid input.",
+  CONFLICT: "Already exists.",
+  NOT_FOUND: "Not found.",
+  UNAUTHORIZED: "Invalid credentials.",
+  FORBIDDEN: "Forbidden.",
+  INTERNAL_ERROR: "Server error. Try again later.",
+};
+
+const statusToMessage: Record<number, string> = {
+  400: "Invalid input.",
+  409: "Already exists.",
+  404: "Not found.",
+  500: "Server error. Try again later.",
+};
+
+export function formatApiError(
+  err: unknown,
+  fallback: string
+): { message: string; details?: { path: string[]; message: string }[] } {
+  if (err instanceof ApiError) {
+    if (err.code && codeToMessage[err.code]) {
+      return {
+        message: codeToMessage[err.code] ?? fallback,
+        ...(err.details ? { details: err.details } : {}),
+      };
+    }
+    const message = statusToMessage[err.status] ?? fallback;
+    return { message, ...(err.details && err.status === 400 ? { details: err.details } : {}) };
+  }
+  return { message: fallback };
 }
 
 const REFRESH_PATH = "/auth/refresh";
 const defaultNavigateOnRefreshFailure = () => {
   window.location.href = "/login";
 };
-
-export function formatApiError(err: unknown, fallback: string): string {
-  if (err instanceof ApiError) {
-    switch (err.status) {
-      case 400:
-        return "Invalid input.";
-      case 409:
-        return "Already exists.";
-      case 404:
-        return "Not found.";
-      case 500:
-        return "Server error. Try again later.";
-      default:
-        return fallback;
-    }
-  }
-  return fallback;
-}
 
 export class ApiClient {
   private readonly baseUrl: string;
@@ -116,11 +141,30 @@ export class ApiClient {
         }
         this.storage.clear();
         this.onRefreshFailure();
-        throw new ApiError(response.status, `request failed: ${response.status}`);
+        throw await this.buildApiError(response);
       }
 
-      throw new ApiError(response.status, `request failed: ${response.status}`);
+      throw await this.buildApiError(response);
     }
+  }
+
+  private async buildApiError(response: Response): Promise<ApiError> {
+    let message = `request failed: ${response.status}`;
+    let code: string | undefined;
+    let details: { path: string[]; message: string }[] | undefined;
+    try {
+      const payload = (await response.json()) as {
+        error?: string;
+        code?: string;
+        details?: { path: string[]; message: string }[];
+      };
+      if (payload.error) message = payload.error;
+      code = payload.code;
+      details = payload.details;
+    } catch {
+      // non-JSON error body; keep the default message
+    }
+    return new ApiError(response.status, message, code, details);
   }
 
   private async _fetch(

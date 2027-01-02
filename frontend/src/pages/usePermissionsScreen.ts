@@ -25,7 +25,7 @@ export function usePermissionsScreen(client: ApiClient) {
       .get<{ permissions: Permission[] }>("/rbac/permissions")
       .then((data) => setPermissions(data.permissions))
       .catch((err) =>
-        setError(formatApiError(err, "Failed to load permissions"))
+        setError(formatApiError(err, "Failed to load permissions").message)
       );
   }, [client]);
 
@@ -74,7 +74,7 @@ export function usePermissionsScreen(client: ApiClient) {
         loadPermissions();
       })
       .catch((err) =>
-        setError(formatApiError(err, "Failed to create permission"))
+        setError(formatApiError(err, "Failed to create permission").message)
       );
   };
 

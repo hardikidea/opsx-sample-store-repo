@@ -1,6 +1,6 @@
 # Tasks: Structured error handling — beyond generic 500 catch-all
 
-## Status: in progress — TG0 applied (commit 5395a7a), TG0 deploy gate awaiting human
+## Status: in progress — TG1 applied (commit 13a727c), TG1 deploy gate awaiting human
 
 ## Source
 - design.md: openspec/changes/structured-error-handling-20270102/design.md
@@ -16,14 +16,14 @@
 - [ ] 0.5 Deploy gate: human integrates and deploys TG0 to dev. Do not start TG1. — awaiting human deploy
 
 ## TG1 — Validation middleware + controller migrations (pending)
-- [ ] 1.1 Write failing test: validation middleware throws ValidationError(details) — pending
-- [ ] 1.2 Update validation middleware to throw ValidationError — pending
-- [ ] 1.3 Write failing test: controller throws ConflictError/NotFoundError/UnauthorizedError — pending
-- [ ] 1.4 Migrate controllers (auth duplicate→Conflict, missing→NotFound, bad creds→Unauthorized, rbac/mfa known failures) — pending
+- [x] 1.1 Write failing test: validation middleware throws ValidationError(details) — commit a4b5606
+- [x] 1.2 Update validation middleware to throw ValidationError — commit a4b5606
+- [x] 1.3 Write failing test: controller throws ConflictError/NotFoundError/UnauthorizedError — commit 13a727c
+- [x] 1.4 Migrate controllers (auth duplicate→Conflict, missing→NotFound, bad creds→Unauthorized, rbac/mfa known failures) — commit 13a727c
 - [ ] 1.5 Deploy gate: human integrates and deploys TG1 to dev. Do not start TG2. — awaiting human deploy
 
 ## TG2 — Frontend ApiError.code + formatApiError (pending)
-- [ ] 2.1 Write failing test: ApiError carries code; formatApiError prefers code, returns details for 400 — pending
+- [ ] 2.1 Write failing test: ApiError carries code; formatApiError prefers code, returns details for 400 — in progress
 - [ ] 2.2 Implement ApiError.code + formatApiError code-preference + details — pending
 - [ ] 2.3 Wire useLoginScreen/useRolesScreen to render per-field details — pending
 - [ ] 2.4 Deploy gate: human integrates and deploys TG2 to dev. Do not start TG3. — awaiting human deploy

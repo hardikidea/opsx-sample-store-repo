@@ -18,7 +18,7 @@ export function useRolesScreen(client: ApiClient) {
     client
       .get<{ roles: Role[] }>("/rbac/roles")
       .then((data) => setRoles(data.roles))
-      .catch((err) => setError(formatApiError(err, "Failed to load roles")));
+      .catch((err) => setError(formatApiError(err, "Failed to load roles").message));
   }, [client]);
 
   const handleNameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -44,7 +44,7 @@ export function useRolesScreen(client: ApiClient) {
         setDescription("");
         loadRoles();
       })
-      .catch((err) => setError(formatApiError(err, "Failed to create role")));
+      .catch((err) => setError(formatApiError(err, "Failed to create role").message));
   };
 
   return {

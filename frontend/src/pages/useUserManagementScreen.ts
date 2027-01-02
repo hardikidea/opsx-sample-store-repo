@@ -37,10 +37,10 @@ export function useUserManagementScreen(client: ApiClient) {
           .get<{ roles: string[] }>(`/rbac/users/${userId}/roles`)
           .then((data) => setRoles(data.roles))
           .catch((err) =>
-            setError(formatApiError(err, "Failed to load user roles"))
+            setError(formatApiError(err, "Failed to load user roles").message)
           )
       )
-      .catch((err) => setError(formatApiError(err, "Failed to assign role")));
+      .catch((err) => setError(formatApiError(err, "Failed to assign role").message));
   };
 
   const handleGrantPermission = async (event: React.FormEvent) => {
@@ -63,11 +63,11 @@ export function useUserManagementScreen(client: ApiClient) {
           )
           .then((data) => setPermissions(data.permissions))
           .catch((err) =>
-            setError(formatApiError(err, "Failed to load user permissions"))
+            setError(formatApiError(err, "Failed to load user permissions").message)
           )
       )
       .catch((err) =>
-        setError(formatApiError(err, "Failed to grant permission"))
+        setError(formatApiError(err, "Failed to grant permission").message)
       );
   };
 

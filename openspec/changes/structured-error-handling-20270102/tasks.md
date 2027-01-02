@@ -24,11 +24,11 @@ Acceptance criteria (one automated test per criterion):
 - [ ] 0.5 Deploy gate: human integrates and deploys TG0 to dev. Do not start TG1. — awaiting human deploy
 
 ## TG1 — Validation middleware + controller migrations (TDD red first)
-- [ ] 1.1 Write failing test: validation middleware throws ValidationError(details), handler returns {error, code:"VALIDATION_ERROR", details} — Verify: red, vitest `validation` — prerequisite: 0.4
-- [ ] 1.2 Update validation middleware to throw ValidationError — Verify: green, vitest `validation` — prerequisite: 1.1
-- [ ] 1.3 Write failing test: controller throws ConflictError/NotFoundError/UnauthorizedError for identifiable domain failures — Verify: red, vitest controller tests — prerequisite: 1.2
-- [ ] 1.4 Migrate controllers (auth duplicate→Conflict, missing→NotFound, bad creds→Unauthorized, rbac/mfa known failures) — Verify: green, vitest controller tests — prerequisite: 1.3
-- [ ] 1.5 Deploy gate: human integrates and deploys TG1 to dev. Do not start TG2.
+- [x] 1.1 Write failing test: validation middleware throws ValidationError(details), handler returns {error, code:"VALIDATION_ERROR", details} — Verify: red, vitest `validation` — prerequisite: 0.4 — commit a4b5606
+- [x] 1.2 Update validation middleware to throw ValidationError — Verify: green, vitest `validation` — prerequisite: 1.1 — commit a4b5606
+- [x] 1.3 Write failing test: controller throws ConflictError/NotFoundError/UnauthorizedError for identifiable domain failures — Verify: red, vitest controller tests — prerequisite: 1.2 — commit 13a727c
+- [x] 1.4 Migrate controllers (auth duplicate→Conflict, missing→NotFound, bad creds→Unauthorized, rbac/mfa known failures) — Verify: green, vitest controller tests — prerequisite: 1.3 — commit 13a727c
+- [ ] 1.5 Deploy gate: human integrates and deploys TG1 to dev. Do not start TG2. — awaiting human deploy
 
 ## TG2 — Frontend ApiError.code + formatApiError (TDD red first)
 - [ ] 2.1 Write failing test: ApiError carries code parsed from response body; formatApiError prefers code, returns details for 400 — Verify: red, vitest `client.test.ts` — prerequisite: 1.4
