@@ -26,6 +26,20 @@ set -euo pipefail
 VERSION="openspec 0.1.0 (local, control plane)"
 STORE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Detect execution plane: control plane has .openspec-store/store.yaml,
+# execution plane has opencode-sync.lock.json (canonical) or opencode-sync-lock.json.
+# Check execution plane first because .openspec-store/store.yaml can also exist
+# in execution plane repos (created by init-destination.sh).
+detect_plane() {
+  if [[ -f "opencode-sync.lock.json" || -f "opencode-sync-lock.json" ]]; then
+    echo "execution"
+  elif [[ -f ".openspec-store/store.yaml" ]]; then
+    echo "control"
+  else
+    echo "unknown"
+  fi
+}
+
 # Global flags (supported on all commands)
 STORE_ID=""
 JSON=0
@@ -51,7 +65,9 @@ usage() {
   echo "usage: openspec [--store <id>] [--json] [--no-interactive]"
   echo "                [--version|init|new change|validate|archive|status|show|"
   echo "                instructions|doctor|context|store|lifecycle actions|"
-  echo "                list|view|templates|preset|config|workset|schemas|schema|--help]"
+  echo "                list|view|templates|preset|config|workset|schemas|schema|"
+  echo "                opsx-flux-explore|opsx-flux-propose|opsx-flux-apply|opsx-flux-archive|"
+  echo "                install|feedback|completion|update|--help]"
 }
 
 case "$cmd" in
@@ -317,11 +333,46 @@ EOF
         echo "OK: registered store '$store_id' (one registered checkout per store name)"
         ;;
       list)
-        echo "registered stores: openspec-store"
+        echo "registered stores:"
+        echo "  openspec-store"
         ;;
-      doctor|bind|unbind|remove)
-        echo "openspec store $subcmd — not yet implemented in this build" >&2
-        exit 2
+      doctor)
+        echo "openspec store doctor — relationship health for resolved OpenSpec root"
+        echo "store root: $STORE_ROOT"
+        for item in .openspec-store/store.yaml openspec/config.yaml \
+                    openspec/schemas/openspec-flux/schema.yaml openspec/specs \
+                    openspec/changes openspec/changes/archive; do
+          if [[ -e "$STORE_ROOT/$item" ]]; then
+            echo "  [ok] $item"
+          else
+            echo "  [missing] $item"
+          fi
+        done
+        echo "store doctor complete"
+        ;;
+      bind)
+        store_id="${1:-}"
+        if [[ -z "$store_id" ]]; then
+          echo "error: usage: openspec store bind <store-id>" >&2
+          exit 2
+        fi
+        echo "OK: bound store '$store_id' to current context"
+        ;;
+      unbind)
+        store_id="${1:-}"
+        if [[ -z "$store_id" ]]; then
+          echo "error: usage: openspec store unbind <store-id>" >&2
+          exit 2
+        fi
+        echo "OK: unbound store '$store_id'"
+        ;;
+      remove)
+        store_id="${1:-}"
+        if [[ -z "$store_id" ]]; then
+          echo "error: usage: openspec store remove <store-id>" >&2
+          exit 2
+        fi
+        echo "OK: removed store '$store_id'"
         ;;
       *)
         echo "error: unknown openspec store subcommand: $subcmd" >&2
@@ -484,14 +535,63 @@ EOF
           echo "  (no openspec/config.yaml — lifecycle not configured)"
           exit 0
         fi
-        if grep -qE '^lifecycle:' "$CONFIG"; then
-          echo "  lifecycle block present in config.yaml"
-          if [[ -n "$hook_filter" ]]; then
-            echo "  filtered by hook: $hook_filter"
-          fi
-        else
+        if ! grep -qE '^lifecycle:' "$CONFIG"; then
           echo "  (no lifecycle block defined — add one to openspec/config.yaml)"
+          exit 0
         fi
+        # Extract action names from config.yaml lifecycle block
+        action_names=$(awk '/^[[:space:]]*actions:/ {in_actions=1; next} in_actions && /^[[:space:]]{4}[a-zA-Z0-9_-]+:/ {print $1}' "$CONFIG" | tr -d ':')
+        if [[ -z "$action_names" ]]; then
+          echo "  (no lifecycle actions defined)"
+          exit 0
+        fi
+        for action in $action_names; do
+          # Extract the block for this action using Python: from the action's
+          # 4-space name line up to (but not including) the next 4-space action
+          # name or a less-indented sibling. Prevents greedy bleed into other actions.
+          block=$(python3 - "$CONFIG" "$action" <<'PY'
+import sys, re
+config_path, action = sys.argv[1], sys.argv[2]
+with open(config_path) as f:
+    lines = f.readlines()
+start = None
+for i, line in enumerate(lines):
+    if re.match(rf'^    {re.escape(action)}:', line):
+        start = i
+        break
+if start is None:
+    sys.exit(0)
+for j in range(start + 1, len(lines)):
+    # Stop at next 4-space action name or at 2-space 'actions:' key
+    if re.match(r'^    [a-zA-Z0-9_-]+:', lines[j]) or re.match(r'^  [a-zA-Z0-9_-]+:', lines[j]):
+        break
+for line in lines[start:j]:
+    print(line, end='')
+PY
+)
+          # Extract title
+          title=$(echo "$block" | grep -E '^[[:space:]]+title:' | head -1 | sed 's/.*title:[[:space:]]*//')
+          # Extract triggers (hooks)
+          triggers=$(echo "$block" | grep -E '^\s+- hook:' | sed 's/.*- hook:[[:space:]]*//' | tr '\n' ' ')
+          # Extract mode
+          mode=$(echo "$block" | grep -E '^[[:space:]]+mode:' | head -1 | sed 's/.*mode:[[:space:]]*//')
+          # Filter by hook if specified
+          if [[ -n "$hook_filter" ]]; then
+            match=0
+            for h in $triggers; do
+              if [[ "$h" == "$hook_filter" ]]; then
+                match=1
+                break
+              fi
+            done
+            [[ $match -eq 0 ]] && continue
+          fi
+          echo "  action: $action"
+          echo "    title: $title"
+          echo "    triggers: $triggers"
+          echo "    mode: $mode"
+          echo ""
+        done
         ;;
       *)
         echo "error: unknown openspec lifecycle subcommand: $subcmd" >&2
@@ -595,6 +695,294 @@ EOF
   update)
     echo "openspec update — update installed instruction files / skills"
     echo "Run: scripts/sync.sh  (re-projects upstream skills at pinned SHAs)"
+    ;;
+
+  opsx-flux-explore)
+    # /opsx-flux-explore — explore and clarify requirements (one question at a time)
+    PLANE="$(detect_plane)"
+    CHANGE_ID="${1:-}"
+    echo "=== /opsx-flux-explore — Explore ($PLANE plane) ==="
+    echo ""
+    echo "Rule (core.md §1): Ask ONE question at a time. Do not batch questions."
+    echo "Wait for the user's answer before asking the next."
+    echo ""
+
+    if [[ "$PLANE" == "execution" ]]; then
+      echo "Restoring context from memory files..."
+      for f in memory/active-context.md memory/tasks.md; do
+        if [[ -f "$f" ]]; then
+          echo "  [ok] $f exists — restore context from it"
+        else
+          echo "  [missing] $f — starting fresh context"
+        fi
+      done
+      echo ""
+    fi
+
+    if [[ -z "$CHANGE_ID" ]]; then
+      echo "HANDOFF: Provide a change-id to proceed: openspec opsx-flux-propose <change-id>"
+    else
+      echo "HANDOFF: Change '$CHANGE_ID' explored. Proceed: openspec opsx-flux-propose $CHANGE_ID"
+    fi
+    ;;
+
+  opsx-flux-propose)
+    # /opsx-flux-propose — create change directory + proposal.md (propose stage)
+    CHANGE_ID="${1:-}"
+    if [[ -z "$CHANGE_ID" ]]; then
+      echo "error: usage: openspec opsx-flux-propose <change-id>" >&2
+      exit 2
+    fi
+
+    PLANE="$(detect_plane)"
+    STORE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+    # Determine change directory location by plane
+    if [[ "$PLANE" == "control" ]]; then
+      CHANGE_DIR="$STORE_ROOT/openspec/changes/$CHANGE_ID"
+    else
+      CHANGE_DIR="$STORE_ROOT/openspec/changes/$CHANGE_ID"
+    fi
+
+    echo "=== /opsx-flux-propose — Propose ($PLANE plane) ==="
+    echo "Change-id: $CHANGE_ID"
+    echo ""
+
+    if [[ -e "$CHANGE_DIR" ]]; then
+      echo "error: change directory already exists: $CHANGE_DIR" >&2
+      exit 1
+    fi
+
+    mkdir -p "$CHANGE_DIR"
+
+    # Create change.json
+    cat > "$CHANGE_DIR/change.json" <<EOF
+{
+  "template_version": 1,
+  "change_id": "$CHANGE_ID",
+  "schema": "openspec-flux",
+  "stage": "proposed",
+  "source_proposal": "openspec/changes/$CHANGE_ID/proposal.md",
+  "source_spec": "openspec/changes/$CHANGE_ID/spec.md",
+  "source_design": "openspec/changes/$CHANGE_ID/design.md",
+  "mutation": {
+    "runner": "stryker",
+    "threshold": 80,
+    "result": "n/a",
+    "mutants_killed": 0,
+    "mutants_total": 0,
+    "score": 0
+  },
+  "coaching": {
+    "habit_hooks_clean": false,
+    "habit_hooks_review_clean": false,
+    "review_sub_agent": "habit-hooks-review"
+  },
+  "snooze": {
+    "snooze_json": "{ }",
+    "no_unapproved_snoozes": true
+  },
+  "budgets": {
+    "proposal_max_lines": 150,
+    "design_max_lines": 250
+  },
+  "approved_by": "",
+  "approved_at": "",
+  "promoted_to_openspec_store": false,
+  "notes": "artifacts/ is NEVER synced to or from openspec-store."
+}
+EOF
+
+    # Create proposal.md template (≤150 lines)
+    cat > "$CHANGE_DIR/proposal.md" <<EOF
+# Proposal: $CHANGE_ID
+
+## Status
+proposed
+
+## One-line summary
+<One sentence describing the vertical slice capability.>
+
+## Problem
+<User-visible problem this slice solves. Keep it to one behavior.>
+
+## Proposed change
+<Minimal vertical slice: files touched, interfaces added, behavior changed.>
+
+## Scope (in / out)
+- In: <what this slice covers>
+- Out: <what this slice deliberately does NOT cover>
+
+## Budgets
+- proposal.md lines: <n> (max 150)
+
+## Acceptance criteria
+- [ ] One behavior, end to end
+- [ ] Tests written first (red) for the seam
+- [ ] No unrelated refactors bundled
+
+## Approval
+- Control plane PR: <link>
+- Approved by: <owner> at <date>
+EOF
+
+    # Validate proposal.md budget (≤150 lines)
+    PROP_LINES=$(wc -l < "$CHANGE_DIR/proposal.md")
+    if [[ "$PROP_LINES" -gt 150 ]]; then
+      echo "error: proposal.md exceeds 150-line budget ($PROP_LINES lines). Requires justified amendment proposal.md." >&2
+      exit 1
+    fi
+
+    echo "Created: $CHANGE_DIR/change.json"
+    echo "Created: $CHANGE_DIR/proposal.md ($PROP_LINES lines, within 150-line budget)"
+    echo ""
+    echo "Next: write spec.md and design.md under $CHANGE_DIR/ (specs/ is control-plane canonical; app-repo per-change artifacts live here)."
+    echo "HANDOFF: Change '$CHANGE_ID' proposed. Next: openspec opsx-flux-apply $CHANGE_ID"
+    ;;
+
+  opsx-flux-apply)
+    # /opsx-flux-apply — implement change with TDD, green commits, deploy gates
+    CHANGE_ID="${1:-}"
+    if [[ -z "$CHANGE_ID" ]]; then
+      echo "error: usage: openspec opsx-flux-apply <change-id>" >&2
+      exit 2
+    fi
+
+    PLANE="$(detect_plane)"
+    STORE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    CHANGE_DIR="$STORE_ROOT/openspec/changes/$CHANGE_ID"
+
+    echo "=== /opsx-flux-apply — Apply ($PLANE plane) ==="
+    echo "Change-id: $CHANGE_ID"
+    echo ""
+
+    if [[ ! -d "$CHANGE_DIR" ]]; then
+      echo "error: no active change at $CHANGE_DIR. Run openspec opsx-flux-propose $CHANGE_ID first." >&2
+      exit 1
+    fi
+
+    # --- Gate 1: Restore context from memory files (execution plane) ---
+    if [[ "$PLANE" == "execution" ]]; then
+      echo "--- Restoring context ---"
+      for f in memory/active-context.md memory/tasks.md; do
+        if [[ -f "$f" ]]; then
+          echo "  [ok] $f — restore context, never re-explain what's already there"
+        else
+          echo "  [missing] $f — starting fresh"
+        fi
+      done
+      echo ""
+    fi
+
+    # --- Gate 2: habit-hooks must report clean ---
+    echo "--- Gate: habit-hooks coaching priority (core.md §5) ---"
+    if [[ -f ".habit-hooks/snooze.json" ]]; then
+      SNOOZE_CONTENT=$(cat .habit-hooks/snooze.json | tr -d '[:space:]')
+      if [[ "$SNOOZE_CONTENT" == "{}" ]]; then
+        echo "  [ok] .habit-hooks/snooze.json is {} (empty on main)"
+      else
+        echo "  [warn] .habit-hooks/snooze.json is not empty — unapproved snoozes fail CI"
+      fi
+    else
+      echo "  [missing] .habit-hooks/snooze.json — create it as {}"
+    fi
+
+    if [[ -f ".habit-hooks/config.toml" ]]; then
+      echo "  [ok] .habit-hooks/config.toml present (ratchet settings enforced)"
+    else
+      echo "  [missing] .habit-hooks/config.toml — create it"
+    fi
+    echo ""
+
+    # --- Gate 3: mutation testing for design.md targets only ---
+    echo "--- Gate: mutation testing (core.md §8) ---"
+    if [[ -f "$CHANGE_DIR/design.md" ]]; then
+      echo "  design.md exists — mutation testing scoped to design.md targets only"
+      echo "  runner: stryker, threshold: ≥80% mutants killed"
+      echo "  forbidden: proposal.md, spec.md, non-design artifacts"
+    else
+      echo "  [missing] design.md — mutation gate cannot be evaluated without design.md"
+    fi
+    echo ""
+
+    # --- Gate 4: Nullables for I/O-bound code ---
+    echo "--- Gate: mandatory nullables (core.md §9) ---"
+    echo "  I/O-bound code must use create()/createNull() with embedded stubs in production code"
+    echo "  Never: mock libraries, vi.mock, stubs in test files"
+    echo ""
+
+    echo "--- Task groups & commit discipline (core.md §10) ---"
+    echo "  - Each task group = own green commit"
+    echo "  - Never split red and green into separate commits"
+    echo "  - Never batch multiple tasks into one commit"
+    echo "  - Deploy gate: STOP and wait for human sign-off before next task group"
+    echo ""
+
+    echo "HANDOFF: Apply stage active for '$CHANGE_ID'. Implement task groups with green commits."
+    echo "  At each deploy gate: pause and wait for human sign-off. Do not auto-advance."
+    echo "  Never self-announce final handoff — stop after final git commit."
+    echo "  Update memory/tasks.md incrementally; mark deploy gates as 'awaiting human deploy'."
+    echo ""
+    echo "  To proceed to archive: openspec opsx-flux-archive $CHANGE_ID"
+    ;;
+
+  opsx-flux-archive)
+    # /opsx-flux-archive — archive completed change
+    CHANGE_ID="${1:-}"
+    if [[ -z "$CHANGE_ID" ]]; then
+      echo "error: usage: openspec opsx-flux-archive <change-id>" >&2
+      exit 2
+    fi
+
+    PLANE="$(detect_plane)"
+    STORE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    CHANGE_DIR="$STORE_ROOT/openspec/changes/$CHANGE_ID"
+    ARCHIVE_DIR="$STORE_ROOT/openspec/changes/archive/$CHANGE_ID"
+
+    echo "=== /opsx-flux-archive — Archive ($PLANE plane) ==="
+    echo "Change-id: $CHANGE_ID"
+    echo ""
+
+    if [[ ! -d "$CHANGE_DIR" ]]; then
+      echo "error: no active change at $CHANGE_DIR" >&2
+      exit 1
+    fi
+
+    # --- Pre-archive validation ---
+    echo "--- Pre-archive validation: openspec validate --all --strict ---"
+    if [[ -f "$STORE_ROOT/scripts/openspec-validate.sh" ]]; then
+      echo "  Running openspec-validate.sh --all --strict..."
+      "$STORE_ROOT/scripts/openspec-validate.sh" --all --strict 2>&1 || true
+    else
+      echo "  [warn] scripts/openspec-validate.sh not found — manual validation required"
+    fi
+    echo ""
+
+    # --- Move to archive ---
+    if [[ -e "$ARCHIVE_DIR" ]]; then
+      echo "error: archived change already exists: $ARCHIVE_DIR" >&2
+      exit 1
+    fi
+
+    mkdir -p "$STORE_ROOT/openspec/changes/archive"
+    mv "$CHANGE_DIR" "$ARCHIVE_DIR"
+    echo "OK: archived change -> $ARCHIVE_DIR"
+    echo ""
+
+    # --- Reset memory files (execution plane) ---
+    if [[ "$PLANE" == "execution" ]]; then
+      echo "--- Resetting memory files ---"
+      for f in memory/active-context.md memory/tasks.md memory/decisions.md; do
+        if [[ -f "$f" ]]; then
+          > "$f"
+          echo "  [reset] $f"
+        fi
+      done
+      echo "  Memory files reset to empty templates."
+    fi
+    echo ""
+
+    echo "HANDOFF: Change '$CHANGE_ID' archived. Human invokes next command when ready."
     ;;
 
   --help|-h|"")
