@@ -24,6 +24,6 @@ progress:
 - database-backup-restore-20270102 archive cycle complete: apply commit 68a16ec feat(backup): add database backup/restore domain (19 files); archive commit ac0fc92 chore(backup): mark deploy gate done; artifact git mv'd to openspec/archive/database-backup-restore-20270102/; mutation 80.34% >= 80%; habit-hooks clean; openspec validate --all --strict clean; working tree clean on master
 
 pending:
-- integration-contract-tests-20270102: backend supertest integration + OpenAPI contract + e2e Playwright auth/RBAC tests; propose stage complete, awaiting /opsx-flux-apply
+- integration-contract-tests-20270102: backend supertest integration + OpenAPI contract + e2e Playwright auth/RBAC tests; APPLY COMPLETE (commits d7b3951 / 99d932c / bc0b1b0 / b842262); awaiting /opsx-flux-archive
 
 last updated: 2027-01-02
