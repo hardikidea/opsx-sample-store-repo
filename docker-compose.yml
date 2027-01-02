@@ -49,6 +49,7 @@ services:
     # vault at startup via src/secrets/startup-loader.ts before createServer().
     environment:
       PORT: ${BACKEND_INTERNAL_PORT}
+      REDIS_URL: redis://opsx-redis:6379
     ports:
       - '${BACKEND_PORT}:${BACKEND_INTERNAL_PORT}'
     depends_on:

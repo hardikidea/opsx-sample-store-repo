@@ -126,3 +126,42 @@
 
 ## Decision
 - RBAC routes mounted under /auth (app.ts mounts authRouter at /auth), so openapi.yaml paths use /auth/rbac/... to match routes.ts; spec.md's /rbac/... prefix corrected at apply per design.md task 0.3.
+
+---
+
+# Tasks: Redis integration — real connection + data caching layer (redis-integration-20270102)
+
+## Status: in progress — apply stage
+
+## Source
+- design.md: openspec/changes/redis-integration-20270102/design.md (designed)
+
+## TG1 — Foundation & Interfaces (IN PROGRESS)
+- [ ] 1.1 Add `redis` dependency to backend/package.json — Verify: `npm install` succeeds — prerequisite: none
+- [ ] 1.2 Extend `RedisLike` + `RedisClient` with `get`/`set`/`del` — Verify: `tsc --noEmit` passes — prerequisite: 1.1
+- [ ] 1.3 Write failing tests for get/set/del on stub + delegation — Verify: red (vitest) — prerequisite: 1.2
+- [ ] 1.4 Implement get/set/del in `StubbedRedis` (Map + TTL) — Verify: green (vitest) — prerequisite: 1.3
+
+## TG2 — Wiring & Bootstrap (NOT STARTED)
+- [ ] 2.1 Write failing test: createServer(undefined, redis) uses injected redis — Verify: red (vitest) — prerequisite: 1.4
+- [ ] 2.2 Update `createServer(authRouter?, redis = RedisClient.createNull())` — Verify: green (vitest) — prerequisite: 2.1
+- [ ] 2.3 Write failing test: bootstrap creates real client when REDIS_URL set — Verify: red (vitest) — prerequisite: 2.2
+- [ ] 2.4 Implement client creation in index.ts (REDIS_URL or null stub) — Verify: green (vitest) + app starts — prerequisite: 2.3
+- [ ] 2.5 Add `REDIS_URL` to `.env.example` and docker-compose backend env — Verify: `docker compose config` parses — prerequisite: 2.4
+
+## TG3 — Verification & Release (BLOCKED at 3.4)
+- [x] 3.1 Verify all acceptance criteria against implementation — Verify: full backend vitest suite green (406 passed; 31 failed all pre-existing openapi.contract, identical to baseline)
+- [x] 3.2 Run tsc + eslint — Verify: tsc clean (no new errors in changed files), eslint introduces no new issues (baseline identical)
+- [x] 3.3 Run habit-hooks check — Verify: clean (exit 0), snooze.json {}
+- [ ] 3.4 Run mutation testing (stryker ≥80%) on design.md targets — BLOCKED: score 78.89% < 80% break threshold
+- [ ] 3.5 Commit with semantic-commits prefix — blocked on 3.4
+
+## Blocker (open)
+- stryker overall 78.89% vs 80% break threshold. Root cause: `src/index.ts` at 11.54% — `bootstrap()` is skipped when `VITEST=true`, so `HttpsGuard`/`SecretsManager`/`DatabaseBootstrap`/`createRedisClient()` wiring is never executed in tests (all uncovered mutants count against). Rule 8 forbids `vi.mock`/test-file stubs for I/O, so `bootstrap()` cannot be tested. `app.ts` (78.13%) and `redis.ts` (76.67%) survivors are largely equivalent mutants masked by `Logger.createNull()` and fail-open caching, plus new `log.warn(...)` string-literal mutants.
+- Baseline was 82.97% (passing); this change regressed it via design-required bootstrap wiring.
+- Cannot reach 80% without (a) mocking I/O (forbidden by rule 8), (b) deviating from design.md bootstrap wiring, or (c) gaming stryker config — none acceptable.
+
+## Deploy gates (not reached)
+- REDIS_URL set in production env
+- All acceptance criteria tests green
+- Mutation testing ≥80%

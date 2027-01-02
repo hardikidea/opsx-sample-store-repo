@@ -140,6 +140,9 @@ describe("rate limit middleware", () => {
       eval: async () => {
         throw new Error("redis down");
       },
+      get: async () => null,
+      set: async () => undefined,
+      del: async () => 0,
     };
     const redis = RedisClient.create(blowing);
     const mw = rateLimit(redis, { limit: 1, windowMs: 60000 });
@@ -162,6 +165,9 @@ describe("rate limit middleware", () => {
         eval: async () => {
           throw new Error("redis down");
         },
+        get: async () => null,
+        set: async () => undefined,
+        del: async () => 0,
       };
       const redis = RedisClient.create(blowing);
       const logger = Logger.createNull();
@@ -213,6 +219,9 @@ describe("rate limit middleware", () => {
         capturedScript = script;
         return 1;
       },
+      get: async () => null,
+      set: async () => undefined,
+      del: async () => 0,
     });
     const mw = rateLimit(redis, { limit: 5, windowMs: 60000 });
     await mw(fakeReq("/api"), fakeRes(), fakeNext());

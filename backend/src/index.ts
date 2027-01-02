@@ -6,9 +6,23 @@ import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { SecretProvider } from "./secrets/secret-provider.js";
 import { StartupLoader } from "./secrets/startup-loader.js";
 import { Logger } from "./infrastructure/logger.js";
+import { RedisClient, RedisAdapter } from "./infrastructure/redis.js";
+import { createClient } from "redis";
 
 export function createLogMessage(port: number): string {
   return `backend listening on http://localhost:${port}`;
+}
+
+/**
+ * Creates the Redis client used by the backend. When REDIS_URL is set a real
+ * redis client is created and wrapped; otherwise the in-memory null stub is
+ * used so the app starts and serves traffic without Redis (fail-open).
+ */
+export function createRedisClient(url: string | undefined = process.env.REDIS_URL): RedisClient {
+  if (!url) {
+    return RedisClient.createNull();
+  }
+  return RedisClient.create(new RedisAdapter(createClient({ url })));
 }
 
 export async function bootstrap(logger?: Logger): Promise<Application> {
@@ -24,7 +38,8 @@ export async function bootstrap(logger?: Logger): Promise<Application> {
   await loader.loadSecrets();
   await DatabaseBootstrap.create().bootstrap();
 
-  const server = createServer();
+  const redis = createRedisClient();
+  const server = createServer(undefined, redis);
 
   server.listen(PORT, () => {
     log.info(createLogMessage(PORT));

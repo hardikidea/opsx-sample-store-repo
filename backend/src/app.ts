@@ -31,9 +31,11 @@ export function errorHandler(logger: Logger) {
   };
 }
 
-export function createServer(authRouter?: Router): Application {
+export function createServer(
+  authRouter?: Router,
+  redis: RedisClient = RedisClient.createNull()
+): Application {
   const app = express();
-  const redis = RedisClient.createNull();
   const logger = Logger.create();
 
   app.use(securityHeaders());
