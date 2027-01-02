@@ -4,6 +4,7 @@ export default {
   packageManager: "npm",
   mutate: [
     "src/backup/**/*.ts",
+    "src/audit/**/*.ts",
     "!**/__tests__/**",
     "!**/*.test.ts",
     "!**/*.spec.ts",

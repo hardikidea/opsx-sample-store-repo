@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { AuditEmitter, type AuditEvent } from "../audit-emitter.js";
+import { Logger } from "../../infrastructure/logger.js";
 
 function auditEvent(overrides: Partial<AuditEvent> = {}): AuditEvent {
   return {
@@ -40,6 +41,19 @@ describe("AuditEmitter", () => {
   it("create() emits without throwing (fail-safe)", () => {
     const emitter = AuditEmitter.create();
     expect(() => emitter.emit(auditEvent())).not.toThrow();
+  });
+
+  it("create() forwards the serialized event to the provided logger", () => {
+    const captured: string[] = [];
+    const logger = {
+      info: (msg: string) => captured.push(msg),
+      warn: () => {},
+      error: () => {},
+    } as unknown as Logger;
+    const emitter = AuditEmitter.create(logger);
+    emitter.emit(auditEvent({ event: "auth.login" }));
+    expect(captured).toHaveLength(1);
+    expect(JSON.parse(captured[0]!)).toMatchObject({ event: "auth.login" });
   });
 
   it("createNull() never throws and drops events", () => {
