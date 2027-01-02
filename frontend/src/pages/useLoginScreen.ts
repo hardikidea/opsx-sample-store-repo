@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type AuthState } from "../auth/auth-state";
+import { type AuthState } from "../features/auth";
 import { formatApiError } from "../shared/lib/client";
 import { z } from "zod";
 import { useForm } from "../shared/hooks/useForm";

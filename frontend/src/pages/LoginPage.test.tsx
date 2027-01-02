@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LoginPage } from "./LoginPage";
-import { TokenStorage } from "../auth/storage";
-import { AuthProvider } from "../auth/auth-context";
+import { TokenStorage } from "../features/auth";
+import { AuthProvider } from "../features/auth";
 import { ApiClient } from "../shared/lib/client";
 
 function json(status: number, body: unknown): Response {

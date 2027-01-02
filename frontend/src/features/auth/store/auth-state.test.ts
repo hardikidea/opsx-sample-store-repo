@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { type ApiClient } from "../shared/lib/client";
-import { TokenStorage } from "./storage";
+import { type ApiClient } from "../../../shared/lib/client";
+import { TokenStorage } from "../services/storage";
 import { createAuthState, type AuthState } from "./auth-state";
 
 function fakeClient(overrides: Record<string, unknown> = {}): ApiClient {

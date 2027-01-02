@@ -1,5 +1,5 @@
-import { type ApiClient } from "../shared/lib/client";
-import { TokenStorage } from "./storage";
+import { type ApiClient } from "../../../shared/lib/client";
+import { TokenStorage } from "../services/storage";
 
 export interface AuthState {
   isAuthenticated(): boolean;

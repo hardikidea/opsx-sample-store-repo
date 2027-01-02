@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { TokenStorage } from "../../auth/storage";
+import { TokenStorage } from "../../features/auth";
 import { ApiClient, ApiError, formatApiError } from "./client";
 
 const BASE_URL = "http://localhost:3000";

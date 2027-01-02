@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { type ReactNode } from "react";
-import { TokenStorage } from "./storage";
-import { ApiClient } from "../shared/lib/client";
-import { AuthProvider, useAuth } from "./auth-context";
+import { TokenStorage } from "./services/storage";
+import { ApiClient } from "../../shared/lib/client";
+import { AuthProvider } from "./auth-context";
+import { useAuth } from "./hooks/useAuth";
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {

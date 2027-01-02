@@ -1,4 +1,4 @@
-import { useAuth } from "../auth/auth-context";
+import { useAuth } from "../features/auth";
 import { useLoginScreen } from "./useLoginScreen";
 
 export function LoginPage() {
