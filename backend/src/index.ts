@@ -1,4 +1,5 @@
 import { createServer } from "./app.js";
+import { Application } from "express";
 import { DatabaseBootstrap } from "./db/database-bootstrap.js";
 import { HttpsGuard } from "./https-guard.js";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
@@ -10,7 +11,7 @@ export function createLogMessage(port: number): string {
   return `backend listening on http://localhost:${port}`;
 }
 
-export async function bootstrap(logger?: Logger): Promise<void> {
+export async function bootstrap(logger?: Logger): Promise<Application> {
   const log = logger ?? Logger.create();
   const PORT = Number(process.env.PORT) || 3000;
 
