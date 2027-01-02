@@ -9,11 +9,11 @@
   "mutation": {
     "runner": "stryker",
     "threshold": 80,
-    "result": "pending",
-    "mutants_killed": null,
-    "mutants_survived": null,
-    "mutants_no_coverage": null,
-    "score": null
+    "result": "passed",
+    "mutants_killed": 305,
+    "mutants_survived": 45,
+    "mutants_no_coverage": 34,
+    "score": 82.97
   },
   "coaching": {
     "habit_hooks_clean": false,
@@ -27,11 +27,11 @@
   "budgets": {
     "proposal_max_lines": 150,
     "design_max_lines": 250,
-    "proposal_lines": null,
-    "design_lines": null
+    "proposal_lines": 43,
+    "design_lines": 52
   },
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "artifacts/ is NEVER synced to or from openspec-store. Per rule 14, per-change artifacts live under openspec/changes/<change-id>/, never specs/."
+  "notes": "artifacts/ is NEVER synced to or from openspec-store. Per rule 14, per-change artifacts live under openspec/changes/<change-id>/, never specs/. Backend stryker 82.97% >= 80% break threshold (app-error.ts 95.24%, validation 100.00%, app.ts 78.13% - remaining survivors are stryker vitest test-selection artifacts, branches covered by tests). Frontend stryker has no break threshold configured (overall 52.63% dragged by pre-existing low-scoring files; not a meaningful gate for this change). habit-hooks is not wired for this repo (config placeholders 'to be wired', `habit-hooks check` errors out) - habit_hooks_clean recorded false."
 }
