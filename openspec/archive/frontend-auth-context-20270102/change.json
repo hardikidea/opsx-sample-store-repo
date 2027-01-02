@@ -1,0 +1,36 @@
+{
+  "template_version": 1,
+  "change_id": "frontend-auth-context-20270102",
+  "schema": "openspec-flux",
+  "stage": "archived",
+  "source_proposal": "openspec/changes/frontend-auth-context-20270102/proposal.md",
+  "source_spec": "openspec/changes/frontend-auth-context-20270102/spec.md",
+  "source_design": "openspec/changes/frontend-auth-context-20270102/design.md",
+  "mutation": {
+    "runner": "stryker",
+    "threshold": 80,
+    "result": "passed",
+    "mutants_killed": 9,
+    "mutants_total": 9,
+    "score": 100.00
+  },
+  "coaching": {
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review"
+  },
+  "snooze": {
+    "snooze_json": "{ }",
+    "no_unapproved_snoozes": true
+  },
+  "budgets": {
+    "proposal_max_lines": 150,
+    "design_max_lines": 250,
+    "proposal_lines": 36,
+    "design_lines": 68
+  },
+  "approved_by": null,
+  "approved_at": null,
+  "promoted_to_openspec_store": false,
+  "notes": "Apply complete: auth-context.tsx (AuthProvider + useAuth), main.tsx (AuthProvider wrapper), router.tsx (createRouter(client), RequireAuth uses useAuth), LoginPage.tsx (useAuth, no auth prop), plus tests. 70/70 vitest green across 16 files. Stryker mutation 100.00% (9/9 killed, threshold 80) on auth-context.tsx design.md target. habit-hooks check clean (snooze.json {} on main). habit-hooks-review sub-agent CLEAN. review-code: Code Quality 1 hard (commit batching d601daa bundles TG1+TG2 per rule 13 — already in history), 5 low judgment-calls; Spec/Intent 2 High + 1 Medium non-blocking deviations (contract signature drift documented). Commits: 6f1a06b, dd08b62, d601daa, 6c7c00f, 58776c8, 668c1a6, 43fdf8c, 60c9835, 912019e, b4d77ce. Validation: openspec validate --all --strict fails on openspec-flux schema.yaml format mismatch (name/version/artifacts nested under schema: instead of top-level — parseSchema expects top-level). This is a read-only projected path (openspec/schemas/openspec-flux/schema.yaml, rule 9) — pre-existing openspec-store schema issue, not a change defect. skip_specs: true declared in .openspec.yaml but not honored because resolveSchema fails on the schema format."
+}

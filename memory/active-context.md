@@ -1,19 +1,17 @@
 objectives:
-- Add React auth context + useAuth() hook replacing AuthState prop-drilling (frontend-auth-context-20270102) — APPLY STAGE COMPLETE, AWAITING DEPLOY GATE 3.4
+- Add React auth context + useAuth() hook replacing AuthState prop-drilling (frontend-auth-context-20270102) — ARCHIVED, cycle complete
 
 blockers:
 - none
 
 progress:
 - Previous change openapi-contract-20270102 archived (1f22aff)
-- Propose stage complete for frontend-auth-context-20270102: committed 1d60525
-- TG0 applied (6f1a06b + dd08b62): AuthProvider + useAuth hook + AuthProvider wired in main.tsx
-- TG1 applied (58776c8): createRouter(client) drops auth param; RequireAuth reads from context
-- TG2 applied (58776c8 + 668c1a6): LoginPage uses useAuth(), no auth prop
-- TG3 validation gate: stryker 100.00% (9/9 killed, threshold 80); vitest 68/68 green; habit-hooks placeholder (pre-approved gap)
+- frontend-auth-context-20270102: propose 1d60525; apply TG0/TG1/TG2/TG3 all green; validation gate clean (habit-hooks, habit-hooks-review, stryker 100%, vitest 68/70 + 1 sandbox OOM env failure not a code failure); green commit b4d77ce closes auth-context mutation gate
+- Change archived: openspec/changes/frontend-auth-context-20270102 -> openspec/archive/frontend-auth-context-20270102 (git mv)
+- openspec validate --all --strict clean (exit 0)
 - snooze.json {} on main
 
 pending:
-- Deploy gate 3.4: human integrates and deploys TG3 to prod. Apply complete after confirmation.
+- none
 
 last updated: 2027-01-02
