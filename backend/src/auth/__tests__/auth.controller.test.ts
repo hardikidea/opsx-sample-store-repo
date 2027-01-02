@@ -7,6 +7,7 @@ import { InMemoryUserRepository } from "./in-memory-user.repository.js";
 import { InMemoryMfaRepository } from "./in-memory-mfa.repository.js";
 import { InMemoryRefreshTokenRepository } from "./in-memory-refresh-token.repository.js";
 import { InMemoryPasswordResetRepository } from "./in-memory-password-reset.repository.js";
+import { ConflictError, UnauthorizedError } from "../../errors/app-error.js";
 
 function jsonRes() {
   let statusCode = 200;
@@ -67,13 +68,14 @@ describe("AuthController", () => {
       expect(res.body.refreshToken).toBeDefined();
     });
 
-    it("returns 409 on duplicate email", async () => {
+    it("throws ConflictError on duplicate email", async () => {
       await userService.createUser("alice@example.com", "secret123");
       const req: any = { body: { email: "alice@example.com", password: "secret123" } };
       const res = jsonRes();
-      await controller.register(req, res);
-      expect(res.statusCode).toBe(409);
-      expect(res.body.error).toBe("email already registered");
+      await expect(controller.register(req, res)).rejects.toMatchObject({
+        statusCode: 409,
+        code: "CONFLICT",
+      });
     });
   });
 
@@ -91,19 +93,22 @@ describe("AuthController", () => {
       expect(res.body.refreshToken).toBeDefined();
     });
 
-    it("returns 401 for invalid credentials", async () => {
+    it("throws UnauthorizedError for invalid credentials", async () => {
       const req: any = { body: { email: "alice@example.com", password: "wrong" } };
       const res = jsonRes();
-      await controller.login(req, res);
-      expect(res.statusCode).toBe(401);
-      expect(res.body.error).toBe("invalid credentials");
+      await expect(controller.login(req, res)).rejects.toMatchObject({
+        statusCode: 401,
+        code: "UNAUTHORIZED",
+      });
     });
 
-    it("returns 401 for unknown email", async () => {
+    it("throws UnauthorizedError for unknown email", async () => {
       const req: any = { body: { email: "none@example.com", password: "password123" } };
       const res = jsonRes();
-      await controller.login(req, res);
-      expect(res.statusCode).toBe(401);
+      await expect(controller.login(req, res)).rejects.toMatchObject({
+        statusCode: 401,
+        code: "UNAUTHORIZED",
+      });
     });
   });
 

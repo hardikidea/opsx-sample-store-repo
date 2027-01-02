@@ -99,6 +99,7 @@ describe("Auth routes", () => {
       });
       expect(res.status).toBe(409);
       expect(res.json.error).toBe("email already registered");
+      expect(res.json.code).toBe("CONFLICT");
     });
   });
 
@@ -127,6 +128,7 @@ describe("Auth routes", () => {
       });
       expect(res.status).toBe(401);
       expect(res.json.error).toBe("invalid credentials");
+      expect(res.json.code).toBe("UNAUTHORIZED");
       expect(res.json.accessToken).toBeUndefined();
     });
 
@@ -419,6 +421,7 @@ describe("Auth routes", () => {
       });
       expect(res.status).toBe(409);
       expect(res.json.error).toBe("email already registered");
+      expect(res.json.code).toBe("CONFLICT");
     });
 
     it("returns 400 validation error when registration input is missing", async () => {

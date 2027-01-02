@@ -5,6 +5,7 @@ import { TokenService } from "../token.service.js";
 import { MfaService } from "../services/mfa.service.js";
 import { RefreshTokenRepository } from "../repositories/refresh-token.repository.js";
 import { PasswordResetRepository } from "../repositories/password-reset.repository.js";
+import { ConflictError, UnauthorizedError } from "../../errors/app-error.js";
 
 const REFRESH_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 1 day
 const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000; // 15 minutes
@@ -56,10 +57,9 @@ export class AuthController {
       });
     } catch (err: unknown) {
       if (err instanceof Error && err.message === "email already registered") {
-        res.status(409).json({ error: "email already registered" });
-        return;
+        throw new ConflictError("email already registered");
       }
-      res.status(500).json({ error: "registration failed" });
+      throw err;
     }
   };
 
@@ -72,8 +72,7 @@ export class AuthController {
 
     const valid = await this.userService.validatePassword(email, password);
     if (!valid) {
-      res.status(401).json({ error: "invalid credentials" });
-      return;
+      throw new UnauthorizedError("invalid credentials");
     }
 
     const user = await this.userService.findUserByEmail(email);
