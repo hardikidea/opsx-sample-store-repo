@@ -1,0 +1,38 @@
+{
+  "template_version": 1,
+  "change_id": "load-performance-tests-20270102",
+  "schema": "openspec-flux",
+  "stage": "proposed",
+  "source_proposal": "openspec/changes/load-performance-tests-20270102/proposal.md",
+  "source_spec": "openspec/changes/load-performance-tests-20270102/spec.md",
+  "source_design": "openspec/changes/load-performance-tests-20270102/design.md",
+  "source_tasks": "openspec/changes/load-performance-tests-20270102/tasks.md",
+  "mutation": {
+    "runner": "stryker",
+    "threshold": 80,
+    "result": "N/A",
+    "mutants_killed": null,
+    "mutants_survived": null,
+    "mutants_no_coverage": null,
+    "score": null
+  },
+  "coaching": {
+    "habit_hooks_clean": false,
+    "habit_hooks_review_clean": false,
+    "review_sub_agent": "not yet run"
+  },
+  "snooze": {
+    "snooze_json": "{ }",
+    "no_unapproved_snoozes": true
+  },
+  "budgets": {
+    "proposal_max_lines": 150,
+    "design_max_lines": 250,
+    "proposal_lines": null,
+    "design_lines": null
+  },
+  "approved_by": null,
+  "approved_at": null,
+  "promoted_to_openspec_store": false,
+  "notes": "Propose complete for load/performance testing (frontend CWV via Playwright + web-vitals; backend concurrent load via supertest + vitest). Local dev only; no CI wiring in this slice. Mutation gate N/A: test-only change, stryker mutates src/auth/**/*.ts only. ui-ux-pro-max not required (design targets testing infrastructure, not UI/design pages). PRE-EXISTING GAP: openspec validate --all --strict fails on ALL changes (incl. archived/accepted frontend-auth-context-20270102 and integration-contract-tests-20270102) due to read-only schema.yaml/config.yaml meta-validation mismatch; not fixable in app-repo per rule 9. Recorded here like the habit-hooks placeholder gap; does not block propose stage."
+}
