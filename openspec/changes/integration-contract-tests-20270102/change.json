@@ -16,7 +16,7 @@
     "score": null
   },
   "coaching": {
-    "habit_hooks_clean": false,
+    "habit_hooks_clean": true,
     "habit_hooks_review_clean": false,
     "review_sub_agent": null
   },
