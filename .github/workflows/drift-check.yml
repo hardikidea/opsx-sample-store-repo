@@ -58,9 +58,7 @@ jobs:
           OPENSPEC_SYNC: 1
         run: |
           chmod +x scripts/sync.sh
-          ./scripts/sync.sh --check \
-            --store-ref "${STORE_REF}" \
-            --store-repo "${STORE_REPO_URL}"
+          ./scripts/sync.sh --check
 
       - name: Fail on diff in projected paths or sync lock
         working-directory: ./opsx-sample-store-repo
