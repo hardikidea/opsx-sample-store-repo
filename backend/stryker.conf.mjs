@@ -1,9 +1,14 @@
 export default {
   testRunner: "vitest",
-  testCommand: "npx vitest run src/db",
+  testCommand: "npx vitest run",
   packageManager: "npm",
   mutate: [
     "src/db/**/*.ts",
+    "src/infrastructure/**/*.ts",
+    "!src/infrastructure/prisma.ts",
+    "src/app.ts",
+    "src/middleware/**/*.ts",
+    "src/index.ts",
     "!**/__tests__/**",
     "!**/*.test.ts",
     "!**/*.spec.ts",

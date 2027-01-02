@@ -1,22 +1,18 @@
 objectives:
 
-- Apply change database-migrations-mysql-20270102 (MySQL migration tooling) per design.md — APPLY COMPLETE, ARCHIVED
+- Apply change structured-logging-winston-20270102 (replace console.* with winston structured logging) per design.md — IN PROGRESS (TG0)
 
 blockers:
-
 - none
 
 progress:
-
-- Propose stage committed (adfb6bb); budgets within limits (proposal 39/150, design 52/250); ui-ux-pro-max not required.
-- TG0-TG4 all committed and green; TG5 validation gate passed (habit-hooks clean, stryker 92.13% >= 80%, 375/375 vitest).
-- All 11 apply commits merged to origin/master (main) via push (92f88bf).
-- Change artifacts archived: openspec/changes/ -> openspec/archive/database-migrations-mysql-20270102/ (commit 7de532b, with change.json).
-- openspec validate --all --strict clean.
-- Local e2e validation: migrate + seed ran against real MySQL 8.4; seed data matches AC4 (admin *:*, user profile:read/write, viewer profile:read; 4 links).
+- Propose stage complete: proposal.md (40/150), spec.md (31), design.md (52/250), tasks.md — all under openspec/changes/structured-logging-winston-20270102/
+- Previous change (database-migrations-mysql-20270102) archived, merged to main
 
 pending:
-
-- none
+- TG0: Add dependencies + Logger create (TDD)
+- TG1: Logger.createNull + call-site replacement (TDD)
+- TG2: Resilience + file rotation config
+- TG3: Validation gate (habit-hooks, stryker >= 80%, vitest green, deploy gate)
 
 last updated: 2027-01-02

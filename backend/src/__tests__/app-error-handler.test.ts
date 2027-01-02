@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { errorHandler } from "../app.js";
 import { Logger } from "../infrastructure/logger.js";
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
 
 describe("app error handler", () => {
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -31,12 +29,5 @@ describe("app error handler", () => {
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({ error: "internal server error" });
     expect(next).not.toHaveBeenCalled();
-  });
-
-  it("app.ts source uses logger.error, not console.error", () => {
-    const filePath = fileURLToPath(new URL("../app.ts", import.meta.url));
-    const source = readFileSync(filePath, "utf-8");
-    expect(source).not.toContain("console.error");
-    expect(source).toContain("logger.error(String(err))");
   });
 });

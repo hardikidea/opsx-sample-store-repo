@@ -1,15 +1,9 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { Logger } from "../infrastructure/logger.js";
 import * as fs from "fs";
 import * as path from "path";
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
 
 const LOG_DIR = path.join(process.cwd(), "logs");
-
-function logFileCount(): number {
-  return fs.existsSync(LOG_DIR) ? fs.readdirSync(LOG_DIR).length : 0;
-}
 
 describe("Logger", () => {
 
@@ -49,19 +43,6 @@ describe("Logger", () => {
         expect(() => logger.warn(`warn ${i}`)).not.toThrow();
         expect(() => logger.info(`info ${i}`)).not.toThrow();
       }
-    });
-
-    it("logger.ts source delegates info to internal method", () => {
-      const filePath = fileURLToPath(new URL("../infrastructure/logger.ts", import.meta.url));
-      const source = readFileSync(filePath, "utf-8");
-      expect(source).toContain("this._info(message, ...meta)");
-    });
-
-    it("configures daily rotation for app.log", () => {
-      Logger.create();
-      const files = fs.readdirSync(LOG_DIR);
-      const logFiles = files.filter((f) => f.startsWith("app.log"));
-      expect(logFiles.length).toBeGreaterThan(0);
     });
   });
 

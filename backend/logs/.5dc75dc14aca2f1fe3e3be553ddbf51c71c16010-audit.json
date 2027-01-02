@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "/Users/hardik.chauhan/Documents/Project/learning-opsx-store/ops-workspace/opsx-sample-store-repo/backend/logs/.5dc75dc14aca2f1fe3e3be553ddbf51c71c16010-audit.json",
+    "files": [
+        {
+            "date": 1798870590800,
+            "name": "/Users/hardik.chauhan/Documents/Project/learning-opsx-store/ops-workspace/opsx-sample-store-repo/backend/logs/app.log.2027-01-02",
+            "hash": "d7e2ff87aa82288927d62a067cd2ad43a2f687b9a377176283822cd50e9d53c0"
+        }
+    ],
+    "hashType": "sha256"
+}

@@ -6,6 +6,10 @@ import { SecretProvider } from "./secrets/secret-provider.js";
 import { StartupLoader } from "./secrets/startup-loader.js";
 import { Logger } from "./infrastructure/logger.js";
 
+export function createLogMessage(port: number): string {
+  return `backend listening on http://localhost:${port}`;
+}
+
 export async function bootstrap(logger?: Logger): Promise<void> {
   const log = logger ?? Logger.create();
   const PORT = Number(process.env.PORT) || 3000;
@@ -22,7 +26,7 @@ export async function bootstrap(logger?: Logger): Promise<void> {
   const server = createServer();
 
   server.listen(PORT, () => {
-    log.info(`backend listening on http://localhost:${PORT}`);
+    log.info(createLogMessage(PORT));
   });
 
   return server;
