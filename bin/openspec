@@ -40,6 +40,24 @@ detect_plane() {
   fi
 }
 
+# --- Handoff contract -------------------------------------------------------
+# Every opsx-flux-* command ends with a HANDOFF line printed to stdout:
+#   HANDOFF: <next-command> <args> | <description>
+#
+# Exit codes:
+#   0   Success — command completed, HANDOFF printed, user types the next command.
+#   1   Business/logic failure — change missing, budget exceeded, gate not met.
+#   2   Usage error — missing or invalid arguments.
+#
+# The HANDOFF line is machine-parseable: the command after "HANDOFF:" is the
+# next opsx-flux-* subcommand the user should type. Commands never self-announce
+# completion; they always hand off to the next step or stop at a deploy gate.
+print_handoff() {
+  local next_cmd="$1"
+  local description="$2"
+  echo "HANDOFF: $next_cmd | $description"
+}
+
 # Global flags (supported on all commands)
 STORE_ID=""
 JSON=0
@@ -77,6 +95,11 @@ usage() {
   echo "Global flags:"
   echo "  --change-id <id>    Change-id for opsx-flux-* commands (alternative to positional arg)"
   echo "  --store-ref <sha>   Pinned store ref SHA (for drift-check/sync operations)"
+  echo ""
+  echo "Handoff contract:"
+  echo "  Every opsx-flux-* command prints 'HANDOFF: <next-cmd> | <desc>' on success."
+  echo "  Exit 0 = success (type the next command). Exit 1 = blocked (fix and retry)."
+  echo "  Exit 2 = usage error. Commands never self-announce completion."
 }
 
 case "$cmd" in
@@ -729,9 +752,9 @@ PY
     fi
 
     if [[ -z "$CHANGE_ID" ]]; then
-      echo "HANDOFF: Provide a change-id to proceed: openspec opsx-flux-propose <change-id>"
+      print_handoff "openspec opsx-flux-propose <change-id>" "Provide a change-id to proceed"
     else
-      echo "HANDOFF: Change '$CHANGE_ID' explored. Proceed: openspec opsx-flux-propose $CHANGE_ID"
+      print_handoff "openspec opsx-flux-propose $CHANGE_ID" "Change '$CHANGE_ID' explored"
     fi
     ;;
 
@@ -852,7 +875,7 @@ EOF
     echo ""
 
     echo "Next: write spec.md and design.md under $CHANGE_DIR/ (specs/ is control-plane canonical; app-repo per-change artifacts live here)."
-    echo "HANDOFF: Change '$CHANGE_ID' proposed. Next: openspec opsx-flux-apply $CHANGE_ID"
+    print_handoff "openspec opsx-flux-apply $CHANGE_ID" "Change '$CHANGE_ID' proposed, ready for apply"
     ;;
 
   opsx-flux-apply)
@@ -938,12 +961,12 @@ EOF
     echo "  - Deploy gate: STOP and wait for human sign-off before next task group"
     echo ""
 
-    echo "HANDOFF: Apply stage active for '$CHANGE_ID'. Implement task groups with green commits."
+    print_handoff "openspec opsx-flux-archive $CHANGE_ID" "Apply stage active — implement task groups, stop at each deploy gate for human sign-off"
     echo "  At each deploy gate: pause and wait for human sign-off. Do not auto-advance."
     echo "  Never self-announce final handoff — stop after final git commit."
     echo "  Update memory/tasks.md incrementally; mark deploy gates as 'awaiting human deploy'."
     echo ""
-    echo "  To proceed to archive: openspec opsx-flux-archive $CHANGE_ID"
+    echo "  When ready to archive: openspec opsx-flux-archive $CHANGE_ID"
     ;;
 
   opsx-flux-archive)
@@ -1007,7 +1030,7 @@ EOF
     fi
     echo ""
 
-    echo "HANDOFF: Change '$CHANGE_ID' archived. Human invokes next command when ready."
+    print_handoff "" "Change '$CHANGE_ID' archived — chain complete, human decides next action"
     ;;
 
   --help|-h|"")
