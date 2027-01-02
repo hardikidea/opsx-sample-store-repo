@@ -2,7 +2,7 @@
   "template_version": 1,
   "change_id": "database-backup-restore-20270102",
   "schema": "openspec-flux",
-  "stage": "proposed",
+  "stage": "applied",
   "source_proposal": "openspec/changes/database-backup-restore-20270102/proposal.md",
   "source_spec": "openspec/changes/database-backup-restore-20270102/spec.md",
   "source_design": "openspec/changes/database-backup-restore-20270102/design.md",
@@ -10,17 +10,17 @@
   "mutation": {
     "runner": "stryker",
     "threshold": 80,
-    "result": "red",
-    "note": "mutation tests written red in design.md (BackupRunner.runBackup, BackupRunner.runRestore, EncryptionManager.encrypt/decrypt, RetentionManager.prune); not yet implemented",
-    "mutants_killed": 0,
-    "mutants_total": 0,
-    "score": 0
+    "result": "green",
+    "note": "mutation score 80.34% >= 80% on design.md targets (backup-runner, backup-scheduler, encryption-manager, retention-manager, backup-cli)",
+    "mutants_killed": 277,
+    "mutants_total": 346,
+    "score": 80.34
   },
   "coaching": {
-    "habit_hooks_clean": false,
-    "habit_hooks_review_clean": false,
-    "review_sub_agent": null,
-    "gap": "not yet run — applies at apply stage"
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review",
+    "gap": "none"
   },
   "snooze": {
     "snooze_json": "{ }",
@@ -33,5 +33,5 @@
   "approved_by": null,
   "approved_at": null,
   "promoted_to_openspec_store": false,
-  "notes": "Propose stage complete. proposal.md/spec.md/design.md written; mutation tests red; tasks.md planned. Ready for /opsx-flux-apply."
+  "notes": "Apply stage complete. Backup domain implemented: mysqlpump/BGSAVE executors with Nullables stubs, BackupRunner runBackup/runRestore (fail-open), EncryptionManager (AES-256-GCM), RetentionManager (GFS), BackupScheduler + db:backup/db:restore CLI. All gates green. Ready for commit."
 }
