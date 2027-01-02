@@ -1,0 +1,37 @@
+{
+  "template_version": 1,
+  "change_id": "structured-logging-winston-20270102",
+  "schema": "openspec-flux",
+  "stage": "archive",
+  "source_proposal": "openspec/changes/structured-logging-winston-20270102/proposal.md",
+  "source_spec": "openspec/changes/structured-logging-winston-20270102/spec.md",
+  "source_design": "openspec/changes/structured-logging-winston-20270102/design.md",
+  "mutation": {
+    "runner": "stryker",
+    "threshold": 80,
+    "result": "passed",
+    "mutants_killed": 235,
+    "mutants_survived": 46,
+    "mutants_no_coverage": 30,
+    "score": 80.31
+  },
+  "coaching": {
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
+    "review_sub_agent": "habit-hooks-review"
+  },
+  "snooze": {
+    "snooze_json": "{ }",
+    "no_unapproved_snoozes": true
+  },
+  "budgets": {
+    "proposal_max_lines": 150,
+    "design_max_lines": 250,
+    "proposal_lines": 40,
+    "design_lines": 52
+  },
+  "approved_by": null,
+  "approved_at": null,
+  "promoted_to_openspec_store": false,
+  "notes": "artifacts/ is NEVER synced to or from openspec-store. Per rule 14, per-change artifacts live under openspec/changes/<change-id>/, never specs/. Moved to openspec/archive/<change-id>/ per rule 14."
+}
