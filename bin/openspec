@@ -836,6 +836,12 @@ EOF
     echo "Created: $CHANGE_DIR/change.json"
     echo "Created: $CHANGE_DIR/proposal.md ($PROP_LINES lines, within 150-line budget)"
     echo ""
+
+    # --- Lifecycle: change.create.completed (auto mode) ---
+    echo "--- Lifecycle: change.create.completed ---"
+    "$STORE_ROOT/scripts/lifecycle-actions.sh" --execute change.create.completed "$CHANGE_ID"
+    echo ""
+
     echo "Next: write spec.md and design.md under $CHANGE_DIR/ (specs/ is control-plane canonical; app-repo per-change artifacts live here)."
     echo "HANDOFF: Change '$CHANGE_ID' proposed. Next: openspec opsx-flux-apply $CHANGE_ID"
     ;;
@@ -873,6 +879,11 @@ EOF
       done
       echo ""
     fi
+
+    # --- Lifecycle: change.apply.before (suggest mode) ---
+    echo "--- Lifecycle: change.apply.before ---"
+    "$STORE_ROOT/scripts/lifecycle-actions.sh" --execute change.apply.before "$CHANGE_ID"
+    echo ""
 
     # --- Gate 2: habit-hooks must report clean ---
     echo "--- Gate: habit-hooks coaching priority (core.md §5) ---"
@@ -947,6 +958,11 @@ EOF
       echo "error: no active change at $CHANGE_DIR" >&2
       exit 1
     fi
+
+    # --- Lifecycle: change.archive.before (suggest mode) ---
+    echo "--- Lifecycle: change.archive.before ---"
+    "$STORE_ROOT/scripts/lifecycle-actions.sh" --execute change.archive.before "$CHANGE_ID"
+    echo ""
 
     # --- Pre-archive validation ---
     echo "--- Pre-archive validation: openspec validate --all --strict ---"
