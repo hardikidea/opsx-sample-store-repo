@@ -18,6 +18,7 @@ progress:
 - review-code (spec/intent + code quality): both sub-agents completed; findings recorded in retro
 - openspec validate --all --strict: clean (exit 0, no active items)
 - retro recorded in memory/decisions.md (environment improvements only, no code changes)
+- NEW: stryker perf — concurrency 4 -> 8 in frontend/stryker.conf.mjs; 3m 1s -> 53s (~3.4x). isolate: false tried first but broke dry-run (jsdom shared-state pollution across test files) and was reverted.
 
 pending:
 - none (archive cycle complete)

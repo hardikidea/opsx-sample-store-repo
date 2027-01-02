@@ -13,5 +13,5 @@ export default {
     "!src/main.tsx",
     "!src/vite-env.d.ts",
   ],
-  concurrency: 4,
+  concurrency: 8,
 };
