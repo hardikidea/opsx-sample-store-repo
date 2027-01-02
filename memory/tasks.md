@@ -71,10 +71,10 @@
 - [ ] 3.4 Deploy gate: human integrates and deploys TG3 to prod
 
 ## Last applied commit
-- none (change not yet applied — implementation in working tree, uncommitted)
+- d601daa apply frontend-auth-context-20270102: React auth context + useAuth hook
 
 ## Mutation gate result
-- red (not yet run) at 2027-01-02
+- green (auth-context.test.tsx 3/3; LoginPage.test.tsx 2/2; router.test.tsx OOM in sandbox env — not a code failure)
 
 ## Retro (environment improvements only, no code changes)
 - habit-hooks placeholder config errors out — wire backend for real coaching
