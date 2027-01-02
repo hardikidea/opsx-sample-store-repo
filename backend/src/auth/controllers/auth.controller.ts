@@ -42,6 +42,7 @@ export class AuthController {
     outcome: "success" | "failure",
     actorId: string | null,
     actorEmail: string | null,
+    resourceId: string | null,
     metadata: Record<string, unknown> = {}
   ): void {
     this._audit.emit({
@@ -50,7 +51,7 @@ export class AuthController {
       actorEmail,
       action,
       resource,
-      resourceId: actorId ?? null,
+      resourceId,
       outcome,
       metadata,
       timestamp: new Date().toISOString(),
@@ -83,6 +84,7 @@ export class AuthController {
         "success",
         user.id,
         email,
+        user.id,
         { userId: user.id }
       );
 
@@ -100,6 +102,7 @@ export class AuthController {
           "failure",
           null,
           email,
+          null,
           { reason: "email already registered" }
         );
         throw new ConflictError("email already registered");
@@ -124,6 +127,7 @@ export class AuthController {
         "failure",
         null,
         email,
+        null,
         { reason: "invalid credentials" }
       );
       throw new UnauthorizedError("invalid credentials");
@@ -138,6 +142,7 @@ export class AuthController {
         "failure",
         null,
         email,
+        null,
         { reason: "user not found" }
       );
       res.status(401).json({ error: "invalid credentials" });
@@ -161,6 +166,7 @@ export class AuthController {
           "failure",
           user.id,
           email,
+          user.id,
           { reason: "invalid mfa code", mfaVerified: false }
         );
         res.status(401).json({ error: "invalid or expired MFA code" });
@@ -184,10 +190,16 @@ export class AuthController {
       new Date(Date.now() + REFRESH_TOKEN_TTL_MS)
     );
 
-    this._auditEvent("auth.login", "login", "auth", "success", user.id, email, {
-      mfaVerified,
-      enrolled,
-    });
+    this._auditEvent(
+      "auth.login",
+      "login",
+      "auth",
+      "success",
+      user.id,
+      email,
+      user.id,
+      { mfaVerified, enrolled }
+    );
 
     res.status(200).json({
       accessToken,
@@ -262,9 +274,10 @@ export class AuthController {
       "auth.password-reset-request",
       "password-reset-request",
       "auth",
-      "success",
+      user ? "success" : "failure",
       user?.id ?? null,
-      email
+      email,
+      user?.id ?? null
     );
 
     res.status(200).json({ ok: true });
@@ -284,6 +297,7 @@ export class AuthController {
         "failure",
         null,
         null,
+        null,
         { reason: "missing token or new password" }
       );
       res.status(401).json({ error: "reset token invalid or expired" });
@@ -299,6 +313,7 @@ export class AuthController {
         "password-reset-confirm",
         "auth",
         "failure",
+        null,
         null,
         null,
         { reason: "invalid or expired token" }
@@ -322,6 +337,7 @@ export class AuthController {
         "failure",
         record.userId,
         null,
+        record.userId,
         { reason: "user not found" }
       );
       res.status(401).json({ error: "reset token invalid or expired" });
@@ -335,14 +351,15 @@ export class AuthController {
     // Revoke all existing sessions/refresh tokens after password reset
     await this.refreshTokenRepo.revokeAllForUser(record.userId);
 
-    this._auditEvent(
-      "auth.password-reset-confirm",
-      "password-reset-confirm",
-      "auth",
-      "success",
-      record.userId,
-      actorEmail
-    );
+      this._auditEvent(
+        "auth.password-reset-confirm",
+        "password-reset-confirm",
+        "auth",
+        "success",
+        record.userId,
+        actorEmail,
+        record.userId
+      );
 
     res.status(200).json({ ok: true });
   };
@@ -377,7 +394,7 @@ export class AuthController {
       }
     }
 
-    this._auditEvent("auth.logout", "logout", "auth", "success", actorId, null);
+    this._auditEvent("auth.logout", "logout", "auth", "success", actorId, null, actorId);
 
     res.status(200).json({ ok: true });
   };

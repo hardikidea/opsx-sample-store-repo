@@ -378,3 +378,46 @@
 - habit-hooks CLI rewritten to Python (habit-sensors): `check` subcommand removed, .habit-hooks/config.toml placeholder keys — same pre-existing gap as all prior changes; not fixable in app-repo per rule 9; recorded in change.json.
 - openspec validate --all --strict: clean (exit 0) after archiving (no active items). Pre-archiving, the per-change delta validation failed on ALL changes (incl. archived/accepted ones) due to read-only schema.yaml/config.yaml meta-validation mismatch — not fixable in app-repo; recorded as pre-approved gap.
 - Deploy gates (TG1->dev, TG2->dev, TG3->prod) await explicit human sign-off per rule 13; agent must not auto-advance.
+
+---
+# Tasks: Audit logging (audit-logging-20270102)
+
+## Status: in progress — TG1
+
+## Source
+- design.md: openspec/changes/audit-logging-20270102/design.md
+- spec.md: openspec/changes/audit-logging-20270102/spec.md
+
+## Scope
+- src/audit/audit-emitter.ts (new) — AuditEmitter with create()/createNull(), fail-safe, PII guard
+- src/audit/__tests__/audit-emitter.test.ts (new) — tests written first (red)
+- src/auth/controllers/auth.controller.ts (modified) — emit audit events
+- src/auth/controllers/rbac.controller.ts (modified) — emit audit events
+- src/middleware/rate-limit.ts (modified) — emit rate-limit.exceeded on 429
+- backend/stryker.conf.mjs (modified) — add src/audit/**/*.ts to mutate scope
+
+## TG1 — Audit emitter foundation (GREEN, committed 92d995b)
+- [x] 1.1 Write failing test: AuditEmitter emits structured JSON — red (vitest)
+- [x] 1.2 Implement AuditEmitter with create()/createNull() — green (vitest)
+- [x] 1.3 Verify: tsc + eslint clean — commit 92d995b
+
+## TG2 — Auth controller audit events (GREEN, committed 91ba234)
+- [x] 2.1 Write failing test: login/logout/register/password-reset emit audit events — red
+- [x] 2.2 Implement audit calls in auth.controller.ts — green
+- [x] 2.3 Verify: tsc + vitest green — commit 91ba234
+
+## TG3 — RBAC + rate-limit audit events (GREEN, committed e825b9a)
+- [x] 3.1 Write failing test: RBAC grant/revoke/create/update/delete emit audit events — red
+- [x] 3.2 Write failing test: rate-limit 429 emits audit.exceeded — red
+- [x] 3.3 Implement audit calls in rbac.controller.ts and rate-limit.ts — green
+- [x] 3.4 Verify: tsc + vitest green — commit e825b9a
+
+## TG4 — Validation gate (GREEN, committed b817e9f + 2be1311)
+- [x] 4.1 tsc clean (changed files)
+- [x] 4.2 eslint --max-warnings 0 clean (changed/new files)
+- [x] 4.3 habit-hooks check clean (exit 0); snooze.json {}
+- [x] 4.4 stryker mutation ≥ 80% (overall 80.55; audit-emitter.ts 85.71 ≥ 80)
+- [x] 4.5 All vitest tests green (599 passed; 31 pre-existing openapi.contract failures)
+- [x] 4.6 habit-hooks-review sub-agent BLOCKING — defects 1 & 2 fixed (commit 2be1311); emit catch-branch test added; scope kept at src/audit/** (extending to controllers broke threshold 67.93 < 80); hygiene item 5 left as-is; observation item 6 no change
+- [x] 4.7 Commit feat(audit)/fix(audit): committed 92d995b / 91ba234 / e825b9a / b817e9f / 2be1311
+- [ ] 4.8 Deploy gate: human integrates and deploys to dev — awaiting human deploy

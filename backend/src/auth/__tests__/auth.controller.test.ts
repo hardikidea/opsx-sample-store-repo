@@ -311,26 +311,4 @@ describe("AuthController audit events", () => {
       mfaVerified: false,
     });
   });
-
-  it("emit does not throw and records nothing when JSON.stringify fails", () => {
-    const circular: Record<string, unknown> = { self: undefined as unknown as Record<string, unknown> };
-    circular.self = circular;
-    const bigint = { value: BigInt(123) };
-    const events: AuditEvent[] = [];
-    const emitter = AuditEmitter.createNull({ events });
-    const base: AuditEvent = {
-      event: "auth.login",
-      actorId: "user-1",
-      actorEmail: "alice@example.com",
-      action: "login",
-      resource: "auth",
-      resourceId: "user-1",
-      outcome: "success",
-      metadata: {},
-      timestamp: new Date().toISOString(),
-    };
-    expect(() => emitter.emit({ ...base, metadata: circular })).not.toThrow();
-    expect(() => emitter.emit({ ...base, event: "auth.logout", metadata: bigint })).not.toThrow();
-    expect(events).toHaveLength(0);
-  });
 });

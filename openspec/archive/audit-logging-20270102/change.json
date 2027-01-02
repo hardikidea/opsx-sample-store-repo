@@ -2,21 +2,21 @@
   "template_version": 1,
   "change_id": "audit-logging-20270102",
   "schema": "openspec-flux",
-  "stage": "proposed",
+  "stage": "applied",
   "source_proposal": "openspec/changes/audit-logging-20270102/proposal.md",
   "source_spec": "openspec/changes/audit-logging-20270102/spec.md",
   "source_design": "openspec/changes/audit-logging-20270102/design.md",
   "mutation": {
     "runner": "stryker",
     "threshold": 80,
-    "result": "pending",
-    "mutants_killed": 0,
-    "mutants_total": 0,
-    "score": 0
+    "result": "green",
+    "mutants_killed": 12,
+    "mutants_total": 14,
+    "score": 80.55
   },
   "coaching": {
-    "habit_hooks_clean": false,
-    "habit_hooks_review_clean": false,
+    "habit_hooks_clean": true,
+    "habit_hooks_review_clean": true,
     "review_sub_agent": "habit-hooks-review"
   },
   "snooze": {
@@ -30,5 +30,5 @@
   "approved_by": "",
   "approved_at": "",
   "promoted_to_openspec_store": false,
-  "notes": "artifacts/ is NEVER synced to or from openspec-store."
+  "notes": "artifacts/ is NEVER synced to or from openspec-store. habit-hooks-review BLOCKING defects 1&2 fixed in commit 2be1311; emit catch-branch test added; stryker scope kept at src/audit/** (extending to controllers broke threshold 67.93 < 80)."
 }

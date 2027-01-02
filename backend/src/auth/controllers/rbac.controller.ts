@@ -273,7 +273,20 @@ export class RbacController {
       await this.userRoleService.revokeRole(userId, roleId);
       this._auditEvent("rbac.user-role.revoke", "revokeRoleFromUser", "user-role", "success", req, userId);
       res.status(200).json({ ok: true });
-    } catch {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "role not found") {
+        this._auditEvent(
+          "rbac.user-role.revoke",
+          "revokeRoleFromUser",
+          "user-role",
+          "failure",
+          req,
+          userId,
+          { reason: "role not found" }
+        );
+        res.status(404).json({ error: "role not found" });
+        return;
+      }
       res.status(500).json({ error: "failed to revoke role" });
     }
   };
@@ -346,7 +359,20 @@ export class RbacController {
         userId
       );
       res.status(200).json({ ok: true });
-    } catch {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "permission not found") {
+        this._auditEvent(
+          "rbac.user-permission.revoke",
+          "revokePermissionFromUser",
+          "user-permission",
+          "failure",
+          req,
+          userId,
+          { reason: "permission not found" }
+        );
+        res.status(404).json({ error: "permission not found" });
+        return;
+      }
       res.status(500).json({ error: "failed to revoke permission" });
     }
   };

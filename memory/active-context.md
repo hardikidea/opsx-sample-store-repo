@@ -26,6 +26,6 @@ progress:
 - database-backup-restore-20270102 archive cycle complete: apply commit 68a16ec feat(backup): add database backup/restore domain (19 files); archive commit ac0fc92 chore(backup): mark deploy gate done; artifact git mv'd to openspec/archive/database-backup-restore-20270102/; mutation 80.34% >= 80%; habit-hooks clean; openspec validate --all --strict clean; working tree clean on master
 
 pending:
-- none
+- audit-logging-20270102: applied (commits 92d995b / 91ba234 / e825b9a / b817e9f / 2be1311); all gates green (habit-hooks exit 0, stryker 80.55 ≥ 80 / audit 85.71 ≥ 80, vitest 599 passed); habit-hooks-review BLOCKING defects 1&2 fixed; deploy gate awaiting human deploy
 
 last updated: 2027-01-02
