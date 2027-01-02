@@ -7,6 +7,7 @@ blockers:
 - none
 
 progress:
+- load/performance tests applied (load-performance-tests-20270102): frontend CWV via Playwright + web-vitals (e2e/tests/perf/frontend-perf.spec.ts, commit 088e018 TG1); backend concurrent load via supertest + vitest (backend/src/__tests__/load/load.test.ts, commit 7909a2b TG2); validation gate committed (15fbcb4). tsc green, prettier green, backend vitest load test green (2/2); frontend perf collects 18 tests x 3 browsers (not runnable locally, no browsers); habit-hooks check pre-existing gap (CLI rewritten to Python habit-sensors); habit-hooks-review OBSERVATIONS (blocking correctness fixed); mutation gate N/A (test-only). Local dev only, no CI wiring. Deploy gates awaiting human deploy. Proposal/spec/design/tasks/change.json committed (5ec7da3).
 - e2e skill alignment (playwright-e2e.SKILL.md): audited e2e suite (POM, fixtures, selectors, assertions, config) against skill; fixed playwright.config.ts — actionTimeout 0 -> 10_000, added video: retain-on-failure, added html + json reporters (committed 5a80e36 + ba787a8 fix(e2e): align playwright config with E2E testing skill); tsc green; tests collect (24 x 3 browsers); prettier diff pre-existing (e2e double-quote style); live execution deferred to deploy gate (no browsers locally)
 - Change archived cycle complete; commit 6ec381d feat: add shared useForm hook with zod validation for all frontend forms (37 files, working tree clean)
 - change moved: openspec/changes/frontend-form-validation-20270102 -> openspec/archive/frontend-form-validation-20270102 (git mv)
