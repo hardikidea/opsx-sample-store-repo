@@ -19,6 +19,7 @@ progress:
 - openspec validate --all --strict: clean (exit 0, no active items)
 - retro recorded in memory/decisions.md (environment improvements only, no code changes)
 - NEW: stryker perf — concurrency 4 -> 8 in frontend/stryker.conf.mjs; 3m 1s -> 53s (~3.4x). isolate: false tried first but broke dry-run (jsdom shared-state pollution across test files) and was reverted.
+- NEW: stryker perf — added timeoutMS: 2000 (was 5000 default); 53s -> 11s (~5x more, ~16x total vs original). All thresholds still met (useForm.ts 81.63% >= 80%).
 
 pending:
 - none (archive cycle complete)
