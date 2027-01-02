@@ -5,6 +5,7 @@ import { createRouter } from "./router";
 import { TokenStorage } from "./auth/storage";
 import { ApiClient } from "./api/client";
 import { createAuthState } from "./auth/auth-state";
+import { AuthProvider } from "./auth/auth-context";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { registerUnhandledRejectionHandler } from "./infrastructure/unhandled-rejection";
 import "./index.css";
@@ -35,7 +36,9 @@ registerUnhandledRejectionHandler();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <RouterProvider router={router} />
+      <AuthProvider client={client} storage={storage}>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </ErrorBoundary>
   </React.StrictMode>
 );
