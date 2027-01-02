@@ -13,12 +13,22 @@ export function useRolesScreen(client: ApiClient) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
+  const [details, setDetails] = useState<{ path: string[]; message: string }[]>(
+    []
+  );
 
   const loadRoles = useCallback(() => {
     client
       .get<{ roles: Role[] }>("/rbac/roles")
       .then((data) => setRoles(data.roles))
-      .catch((err) => setError(formatApiError(err, "Failed to load roles").message));
+      .catch((err) => {
+        const { message, details: errDetails } = formatApiError(
+          err,
+          "Failed to load roles"
+        );
+        setError(message);
+        setDetails(errDetails ?? []);
+      });
   }, [client]);
 
   const handleNameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -32,6 +42,7 @@ export function useRolesScreen(client: ApiClient) {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
+    setDetails([]);
     const validationError = validateRole(name);
     if (validationError) {
       setError(validationError);
@@ -44,7 +55,14 @@ export function useRolesScreen(client: ApiClient) {
         setDescription("");
         loadRoles();
       })
-      .catch((err) => setError(formatApiError(err, "Failed to create role").message));
+      .catch((err) => {
+        const { message, details: errDetails } = formatApiError(
+          err,
+          "Failed to create role"
+        );
+        setError(message);
+        setDetails(errDetails ?? []);
+      });
   };
 
   return {
@@ -52,6 +70,7 @@ export function useRolesScreen(client: ApiClient) {
     name,
     description,
     error,
+    details,
     loadRoles,
     handleNameChange,
     handleDescriptionChange,
