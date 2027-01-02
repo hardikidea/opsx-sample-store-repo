@@ -26,6 +26,6 @@ progress:
 - ISSUE: fresh stryker runs (deleted incremental cache) show useForm.ts at 77.55%, below the 80% design.md gate. Warm-cache runs show 81.63%. DIAGNOSED: this is pre-existing, NOT caused by concurrency=8 — concurrency=4 fresh run also gives 77.55%. Concurrency=8 confirmed faster (2m3s fresh vs 2m55s at concurrency=4) with identical score. Root cause of warm-vs-fresh score gap is incremental-cache-related / mutant nondeterminism, needs separate investigation.
 
 pending:
-- none (redis-integration-20270102 archive cycle in progress)
+- none (redis-integration-20270102 archive cycle complete)
 
 last updated: 2027-01-02
